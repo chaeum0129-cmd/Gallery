@@ -292,7 +292,7 @@ const COL_C = "curricula", COL_P = "curriculumPhotos";
 const S = (arr)=>arr.map((t,i)=>({id:"s"+(i+1),title:t,desc:""}));
 const BREAD_ITEMS = ["빵도넛","소시지빵","식빵(비상스트레이트법)","단팥빵(비상스트레이트법)","그리시니","밤식빵","베이글","스위트롤","우유식빵","단과자빵(트위스트형)","단과자빵(크림빵)","풀먼식빵","단과자빵(소보로빵)","쌀식빵","호밀빵","버터톱식빵","옥수수식빵","모카빵","버터롤","통밀빵"];
 const PASTRY_ITEMS = ["초코머핀(초코컵케이크)","버터스펀지케이크(별립법)","젤리롤케이크","소프트롤케이크","버터스펀지케이크(공립법)","마드레느","쇼트브레드쿠키","슈","브라우니","과일케이크","파운드케이크","다쿠와즈","타르트","흑미롤케이크(공립법)","시퐁케이크(시퐁법)","마데라(컵)케이크","버터쿠키","치즈케이크","호두파이","초코롤케이크"];
-const SEED = [
+const SEED_ALL = [
   {id:"bread-cert", category:"자격증", name:"제빵기능사", unit:"품목", icon:"🍞",
    summary:"국가기술자격 제빵기능사 실기 20품목을 모두 직접 만들어 보며 합격까지 준비하는 과정",
    career:"한국산업인력공단 국가기술자격 · 필기 합격 후 실기 응시\n실기는 공개된 20품목 중 1품목이 출제됩니다.\n베이커리·카페 취업, 제과제빵 학과 진학 상담 시 작품 포트폴리오로 활용",
@@ -332,7 +332,8 @@ const MASTER = {id:"first-master", category:"진학 준비", name:"FIRST MASTER 
     {id:"s4",title:"케이크디자인",desc:"아이싱 · 파이핑 · 레터링 등"},
     {id:"s5",title:"각종 디저트",desc:"구움과자 · 마카롱 · 타르트"},
     {id:"s6",title:"제과제빵 기초",desc:"제과기능사 · 제빵기능사"}]};
-SEED.unshift(MASTER);
+
+const SEED = SEED_ALL.filter(c=>!["home-bakery","cake-design","patisserie-basic","patisserie-expert"].includes(c.id));
 
 /* ───────── 상태 ───────── */
 const st = {
@@ -376,6 +377,7 @@ db.collection(COL_C).onSnapshot(snap=>{
     if(!meta) seed();
     else if(!meta.v2) addMaster();
     else if(!meta.v3) applyMenu();
+    else if(!meta.v4) removeOld();
   }
   st.ready = true; render();
 },err=>{console.error(err);$app.innerHTML='<div class="loading">데이터를 불러오지 못했어요.<br><small>'+esc(err.message)+'</small></div>';});
@@ -417,6 +419,20 @@ const MENU = {
     {id:"barista-diploma", name:"바리스타 디플로마", category:"디플로마", icon:"🎓"},
   ],
 };
+// 요청으로 정리한 과정 (사진 포함 삭제) — 한 번만 실행
+const REMOVED = ["first-master","home-bakery","cake-design","patisserie-basic","patisserie-expert"];
+let removingOld=false;
+async function removeOld(){
+  if(removingOld) return; removingOld=true;
+  try{
+    for(const id of REMOVED){
+      const ph = await db.collection(COL_P).where("curriculumId","==",id).get();
+      for(let i=0;i<ph.docs.length;i+=400){const b=db.batch();ph.docs.slice(i,i+400).forEach(x=>b.delete(x.ref));await b.commit();}
+      await db.collection(COL_C).doc(id).delete();
+    }
+    await db.collection(COL_C).doc("_meta").update({v4:true});
+  }catch(e){console.error(e);}
+}
 let applyingMenu=false;
 async function applyMenu(){
   if(applyingMenu) return; applyingMenu=true;
