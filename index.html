@@ -134,6 +134,7 @@ img{display:block}
 .info{margin-top:26px;position:relative;border:1.5px solid var(--gold2);border-radius:14px;background:#fff;padding:26px 24px 20px}
 .info .lg{position:absolute;top:-12px;left:22px;background:var(--gold);color:#fff;font-size:13px;font-weight:700;padding:3px 14px;border-radius:6px}
 .info .ln{font-size:15px;line-height:1.8;color:var(--ink2)}
+.info .ln a{color:var(--gold);text-decoration:underline;text-underline-offset:2px;word-break:break-all}
 .info .ln.h{color:var(--gold);font-weight:700;font-size:15.5px;margin-top:8px}
 .info .ln.h:first-child{margin-top:0}
 
@@ -577,6 +578,30 @@ async function applySchedule(){
   b.update(db.collection(COL_C).doc("_meta"),{v9:true});
   await b.commit();
 }
+
+/* 제과·제빵기능사 시험 정보 + 수업 시간 변경 */
+const EXAM = {
+  "pastry-cert": "필기\n· 과목: 과자류 재료, 제조 및 위생관리\n· 객관식 60문항 (4지선다) · 60분 · 60점 이상 합격\n\n실기\n· 공개된 20품목 중 1품목 출제 — Q넷 실기 공개문제 https://url.kr/jadn8g\n· 실기 준비물 목록 https://url.kr/gtptr8\n\n시행기관 · 응시료\n· 한국산업인력공단 www.q-net.or.kr\n· 필기 14,500원 / 실기 29,500원\n· 필기·실기 시험일정 https://url.kr/6zvfsy\n\n공부 자료\n· 추천 교재: 에듀윌, 크라운, 빵선생\n· 필기 요점정리 https://url.kr/ksrar7 (비밀번호: 퍼스트화성)",
+  "bread-cert": "필기\n· 과목: 빵류 재료, 제조 및 위생관리\n· 객관식 60문항 (4지선다) · 60분 · 60점 이상 합격\n\n실기\n· 공개된 20품목 중 1품목 출제 — Q넷 실기 공개문제 https://url.kr/jadn8g\n· 실기 준비물 목록 https://url.kr/gtptr8\n\n시행기관 · 응시료\n· 한국산업인력공단 www.q-net.or.kr\n· 필기 14,500원 / 실기 33,000원\n· 필기·실기 시험일정 https://url.kr/6zvfsy\n\n공부 자료\n· 추천 교재: 에듀윌, 크라운, 빵선생\n· 필기 요점정리 https://url.kr/ksrar7 (비밀번호: 퍼스트화성)",
+};
+const WHEN = {
+  "pastry-cert": {weekday:"월·수 10:00~13:00 / 14:00~17:00 / 19:00~22:00", weekend:"토 10:00~13:00"},
+  "bread-cert":  {weekday:"화·목 10:00~13:30 / 14:00~17:30 / 19:00~22:00", weekend:"토 14:00~17:30"},
+};
+let applyingExam=false;
+async function applyExam(){
+  if(applyingExam) return; applyingExam=true;
+  const b=db.batch();
+  for(const id of Object.keys(EXAM)){
+    const c=st.list.find(x=>x.id===id); if(!c) continue;
+    const tracks=(c.tracks&&c.tracks.length?c.tracks:SCHEDULE[id]).map(t=>({...t,when:WHEN[id][t.id]??t.when}));
+    const rest=(c.extras||[]).filter(x=>x.title!=="시험 정보");
+    b.update(db.collection(COL_C).doc(id),{tracks,extras:[{id:"exam",title:"시험 정보",body:EXAM[id]},...rest],updatedTs:Date.now()});
+  }
+  b.update(db.collection(COL_C).doc("_meta"),{v10:true});
+  await b.commit();
+}
+
 let addingCake=false;
 async function addCakeMaster(){
   if(addingCake) return; addingCake=true;
@@ -609,7 +634,7 @@ async function applyContent(){
 let syncing=false;
 async function syncData(meta){
   if(syncing) return; syncing=true;
-  const steps=[["v2",addMaster],["v3",applyMenu],["v4",removeOld],["v5",diplomaFix],["v6",removeKbca],["v7",applyContent],["v8",addCakeMaster],["v9",applySchedule]];
+  const steps=[["v2",addMaster],["v3",applyMenu],["v4",removeOld],["v5",diplomaFix],["v6",removeKbca],["v7",applyContent],["v8",addCakeMaster],["v9",applySchedule],["v10",applyExam]];
   const fails=[];
   for(const [k,fn] of steps){
     if(meta[k]) continue;
@@ -844,13 +869,14 @@ function detailHTML(){
   ${galleryHTML(c)}`;
 }
 
+const linkify = h => h.replace(/(https?:\/\/[^\s<]+|www\.[^\s<]+)/g, u=>`<a href="${u.startsWith('http')?u:'https://'+u}" target="_blank" rel="noopener">${u}</a>`);
 function infoHTML(text,label){
   const L=String(text).split(/\r?\n/);
   const rows=L.map((l,i)=>{
     const t=l.trim(); if(!t) return '<div style="height:6px"></div>';
     const nx=(L[i+1]||"").trim();
     const head = !/^[·•\-]/.test(t) && /^[·•\-]/.test(nx);
-    return `<div class="ln ${head?'h':''}">${esc(t)}</div>`;
+    return `<div class="ln ${head?'h':''}">${linkify(esc(t))}</div>`;
   }).join("");
   return `<div class="info"><span class="lg">${esc(label)}</span>${rows}</div>`;
 }
