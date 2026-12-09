@@ -80,9 +80,10 @@ img{display:block}
 .foot small{display:block;font-family:Pretendard,sans-serif;letter-spacing:0;color:rgba(255,255,255,.5);margin-top:6px;font-size:12px}
 
 /* ───── detail: 위 커리큘럼 / 아래 갤러리 ───── */
-.split{height:100vh;height:100dvh;display:flex;flex-direction:column}
+.split{height:100vh;height:100dvh;display:flex;flex-direction:column;position:relative;overflow:hidden}
 .cur-panel{flex:1;min-height:0;overflow-y:auto;background:var(--paper);-webkit-overflow-scrolling:touch}
 .cur-in{max-width:1180px;margin:0 auto;padding:26px 24px 30px}
+.cur-panel{padding-bottom:var(--gbar,64px)}
 .chead{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;padding-bottom:18px;border-bottom:1px solid var(--line)}
 .chead .eng{font-family:var(--serif);font-size:clamp(30px,4.6vw,48px);line-height:1;color:var(--navy)}
 .chead .eng .g{color:var(--gold)}
@@ -115,9 +116,11 @@ img{display:block}
 .info .ln.h{color:var(--gold);font-weight:700;font-size:15.5px;margin-top:8px}
 .info .ln.h:first-child{margin-top:0}
 
-.gal-panel{flex:0 0 38%;min-height:230px;background:var(--navy);color:#fff;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom);position:relative}
+.gal-panel{position:absolute;left:0;right:0;bottom:0;height:var(--gbar,64px);transition:height .38s cubic-bezier(.2,.8,.2,1);box-shadow:0 -10px 30px rgba(30,34,53,.25);border-radius:18px 18px 0 0;overflow:hidden;z-index:30;background:var(--navy);color:#fff;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom);position:relative}
 .gal-panel.drag::after{content:"여기에 놓으면 업로드됩니다";position:absolute;inset:8px;border:2px dashed var(--gold2);border-radius:14px;display:flex;align-items:center;justify-content:center;background:rgba(30,34,53,.85);font-weight:700;color:var(--gold2)}
-.ghead{display:flex;align-items:center;gap:12px;padding:12px 20px;flex-wrap:wrap;border-bottom:1px solid rgba(255,255,255,.08)}
+.ghead{display:flex;align-items:center;gap:12px;padding:12px 20px;flex-wrap:wrap;border-bottom:1px solid rgba(255,255,255,.08);cursor:pointer;flex:none;position:relative}
+.ghead::before{content:"";position:absolute;left:50%;top:5px;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:rgba(255,255,255,.25)}
+.gtog{height:34px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:700;background:#fff;color:var(--navy);white-space:nowrap}
 .ghead .gl{font-family:var(--serif);color:var(--gold2);font-size:20px;letter-spacing:.18em}
 .ghead .gt{font-size:16px;font-weight:700}
 .ghead .gt em{font-style:normal;color:var(--gold2);margin-right:6px;font-family:var(--serif)}
@@ -126,7 +129,7 @@ img{display:block}
 .gbtn{height:34px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:600;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.18);white-space:nowrap}
 .gbtn.gold{background:var(--gold);border-color:var(--gold)}
 .ghead select{height:34px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:var(--navy2);color:#fff;padding:0 12px;font-size:13px;max-width:200px}
-.gstrip{flex:1;min-height:0;display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:14px 20px 16px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.gstrip{flex:1;min-height:0;display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:14px 20px 16px;scroll-snap-type:x proximity;scroll-padding-inline:20px;-webkit-overflow-scrolling:touch}
 .gstrip::-webkit-scrollbar{height:6px}.gstrip::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:3px}
 .gtile{position:relative;flex:none;height:100%;border-radius:10px;overflow:hidden;background:var(--navy2);cursor:zoom-in;scroll-snap-align:start}
 .gtile img{height:100%;width:auto;max-width:none;object-fit:cover}
@@ -199,7 +202,6 @@ img{display:block}
   .cur-in{padding:18px 16px 24px}
   .sgrid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));padding:24px 12px 14px}
   .scard .ph{width:72px;height:72px}
-  .gal-panel{flex-basis:36%}
   .ghead{padding:10px 14px;gap:8px}.gstrip{padding:10px 14px 12px}
   .row2{grid-template-columns:1fr}
   .srow{grid-template-columns:26px 1fr auto}.srow .d{grid-column:2/3}
@@ -354,6 +356,7 @@ function route(){
   const m = location.hash.match(/^#\/c\/([^/]+)(?:\/s\/([^/]+))?/);
   const prevCid = st.cid;
   st.cid = m ? decodeURIComponent(m[1]) : null;
+  if(prevCid!==st.cid){ st.galOpen=false; st._galH=null; }
   st.sid = m && m[2] ? decodeURIComponent(m[2]) : "all";
   if(st.cid) watchPhotos(st.cid);
   closeLB(true);
@@ -386,6 +389,7 @@ function render(){
     const ncp=document.querySelector(".cur-panel"), ngs=document.querySelector(".gstrip");
     if(ncp && prev.cid===st.cid) ncp.scrollTop=keep.cp;
     if(ngs && prev.cid===st.cid && prev.sid===st.sid) ngs.scrollLeft=keep.gs;
+    layoutGal();
   } else {
     document.body.classList.remove("split-mode");
     $app.innerHTML = topbar() + homeHTML() +
@@ -395,6 +399,25 @@ function render(){
   st._last={cid:st.cid,sid:st.sid};
   bindDrop();
 }
+
+/* ── 갤러리 서랍: 접으면 아래 띠, 펼치면 과정 제목 바로 아래까지 ── */
+function layoutGal(){
+  const gp=document.getElementById("galpanel"), sp=document.querySelector(".split"); if(!gp||!sp) return;
+  const bar=gp.querySelector(".ghead").offsetHeight;
+  sp.style.setProperty("--gbar",bar+"px");
+  let h=bar;
+  if(st.galOpen){
+    const cp=document.querySelector(".cur-panel"), ch=document.querySelector(".chead");
+    if(cp && cp.scrollTop>0) cp.scrollTo({top:0,behavior:"smooth"});
+    const spR=sp.getBoundingClientRect();
+    const top = ch ? (ch.getBoundingClientRect().top + (cp?cp.scrollTop:0)) - 0 + ch.offsetHeight : spR.top+200;
+    h=Math.max(bar+160, Math.round(spR.bottom - top));
+  }
+  gp.getBoundingClientRect();          // 현재 높이에서 애니메이션 시작
+  gp.style.height=h+"px"; st._galH=h+"px";
+}
+function setGal(open){ st.galOpen=open; render(); }
+window.addEventListener("resize",()=>{ if(st.cid) layoutGal(); });
 
 /* ── 첫 화면: 과정 목록 ── */
 function homeHTML(){
@@ -482,7 +505,7 @@ function detailHTML(){
         ${st.editing?`<button class="pill sm dark" data-act="edit-c">✎ 과정 수정</button>`:''}
       </div>
     </div>
-    <div class="stitle"><i>◆◆</i>${esc(unit)}별 수업 구성<small>(누르면 아래에 작품 사진)</small><i>◆◆</i></div>
+    <div class="stitle"><i>◆◆</i>${esc(unit)}별 수업 구성<small>(누르면 작품 사진이 올라와요)</small><i>◆◆</i></div>
     <div class="sgrid">${cards||`<div class="sempty">아직 수업 구성이 없어요.${st.editing?' 위 [과정 수정]에서 추가하세요.':''}</div>`}
       ${(unassigned&&st.editing)?`<button class="scard ${st.sid==='_none'?'on':''}" data-act="sess" data-v="${st.sid==='_none'?'all':'_none'}"><span class="num">–</span><span class="nm">미분류</span><span class="ph">📂</span><span class="ct">사진 ${unassigned}</span></button>`:''}
     </div>
@@ -512,17 +535,18 @@ function galleryHTML(c){
   if(!st.photosLoaded) strip=`<div class="gempty"><div class="spin"></div></div>`;
   else if(!L.length) strip=`<div class="gempty"><b>📷</b>${lab?`'${esc(lab.title)}' 작품 사진이 아직 없어요`:'아직 등록된 작품 사진이 없어요'}${st.editing?'<br>오른쪽 위 [＋ 사진 추가]로 올려주세요':''}</div>`;
   else strip=`<div class="gstrip">${L.map((p,i)=>gtileHTML(p,c,i)).join("")}</div>`;
-  return `<div class="gal-panel" id="galpanel">
-    <div class="ghead">
+  return `<div class="gal-panel ${st.galOpen?'open':''}" id="galpanel" style="height:${st._galH||'var(--gbar,64px)'}">
+    <div class="ghead" data-act="gal-toggle">
       <span class="gl">GALLERY</span>
       <span class="gt">${lab?`${lab.no?`<em>${lab.no}</em>`:''}${esc(lab.title)}`:'전체 작품'}</span>
       <span class="gc">${L.length}장</span>
       <div class="sp"></div>
       ${st.sid!=="all"?`<button class="gbtn" data-act="sess" data-v="all">전체 작품</button>`:''}
-      ${st.editing?`<select id="up-sess" title="올릴 ${esc(c.unit||"회차")}">${opts}</select>
+      ${st.editing?`<span data-stop><select id="up-sess" title="올릴 ${esc(c.unit||"회차")}">${opts}</select></span>
         <button class="gbtn gold" data-act="pick" ${u?'disabled':''}>${u?`올리는 중 ${u.done}/${u.total}`:'＋ 사진 추가'}</button>
         <input type="file" id="up-file" accept="image/*" multiple hidden/>`:''}
-      ${L.length?`<button class="gbtn ${st.editing?'':'gold'}" data-act="slideshow">⛶ 크게 보기</button>`:''}
+      ${L.length&&st.galOpen?`<button class="gbtn gold" data-act="slideshow">⛶ 크게 보기</button>`:''}
+      <button class="gtog" data-act="gal-toggle">${st.galOpen?'▼ 접기':`▲ 작품 보기${L.length?' '+L.length:''}`}</button>
     </div>
     ${u?`<div class="prog"><i style="width:${Math.round(u.done/u.total*100)}%"></i></div>`:''}
     ${strip}
@@ -727,8 +751,10 @@ document.addEventListener("click",async e=>{
     case "move": e.stopPropagation(); moveCurr(el.dataset.id,+el.dataset.d); break;
     case "toggle-edit":
       st.editing=!st.editing; sessionStorage.setItem("first_curr_edit",st.editing?"1":"0"); render(); break;
+    case "gal-toggle": setGal(!st.galOpen); break;
     case "sess": {
-      const v=el.dataset.v; const h="#/c/"+encodeURIComponent(st.cid)+(v==="all"?"":"/s/"+v);
+      const v=el.dataset.v;
+      if(el.classList.contains("scard")) st.galOpen = v!=="all"; const h="#/c/"+encodeURIComponent(st.cid)+(v==="all"?"":"/s/"+v);
       history.replaceState(null,"",h); st.sid=v; render(); const g=document.querySelector(".gstrip"); if(g) g.scrollLeft=0; break; }
     case "lb": if(e.target.closest(".ed")) return; openLB(+el.dataset.i); break;
     case "slideshow": openLB(0); break;
