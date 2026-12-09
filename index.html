@@ -382,6 +382,7 @@ db.collection(COL_C).onSnapshot(snap=>{
     else if(!meta.v5) diplomaFix();
     else if(!meta.v6) removeKbca();
     else if(!meta.v7) applyContent();
+    else if(!meta.v8) addCakeMaster();
   }
   st.ready = true; render();
 },err=>{console.error(err);$app.innerHTML='<div class="loading">데이터를 불러오지 못했어요.<br><small>'+esc(err.message)+'</small></div>';});
@@ -410,6 +411,7 @@ const MENU = {
     {id:"chocolate", name:"초콜렛 마스터", category:"마스터 과정", icon:"🍫"},
     {id:"baked-goods", name:"구움과자 마스터", category:"마스터 과정", icon:"🍪"},
     {id:"tart", name:"타르트 마스터", category:"마스터 과정", icon:"🥧"},
+    {id:"cake-design-master", name:"케이크디자인 마스터", category:"마스터 과정", icon:"🎂"},
     {id:"wagashi-basic", name:"화과자 입문반", category:"화과자", icon:"🍡"},
     {id:"wagashi-mid", name:"화과자 중급반", category:"화과자", icon:"🍡"},
     {id:"baking-diploma", name:"베이킹디플로마", category:"디플로마", icon:"🎓"},
@@ -489,6 +491,9 @@ const CONTENT = {
   "boulanger":{unit:"회차", summary:"이스트로 발효시킨 반죽으로 깜파뉴·치아바타 등 다양한 빵을 만드는 과정",
     sessions:S2(["피칸 호두 식빵","브레첼","크랜베리 식빵","쁘띠 바게트","크로아상","깜파뉴","올리브 치아바타","브리오슈 & 크림치즈","블랑제 자격시험"]),
     career:DIPLOMA_NOTE},
+  "cake-design-master":{unit:"회차", summary:"기본 시트 굽기부터 아이싱·파이핑까지, 트렌디한 디자인 케이크를 만드는 과정",
+    sessions:S2(["원형 아이싱","파이핑","돔형 아이싱","장미 꽃 짜기","레터링",["장미케이크","꽃장식"],"쉬폰 케이크","실전 케이크 1","실전 케이크 2","케이크 자격시험"]),
+    career:DIPLOMA_NOTE},
   "chocolate":{unit:"회차", summary:"초콜렛 적온처리(템퍼링)를 깊이 이해하고 몰딩·디핑·공예까지 배우는 과정",
     sessions:S2([["템퍼링의 기초","수냉법 · 대리석법 · 접종법 이론"],["망디안 초콜렛","수냉법"],["바나나 가나슈 다크 몰딩 초콜렛","수냉법"],["아망드 초콜렛","대리석법"],"초콜렛 공예 기초",["홍차 가나슈 밀크 디핑 초콜렛","대리석법"],["레몬 가나슈 화이트 몰딩 초콜렛","접종법"],"초코 무스케이크","초콜렛 자격시험"]),
     career:DIPLOMA_NOTE},
@@ -545,6 +550,20 @@ const CONTENT = {
       ["물과 예방 정비","장비 구조·일상 점검·청소 도구 → 머신 내부 청소·부품 교체 주기·오류 예방 → 고장 진단·유지관리 프로세스·기술 매뉴얼"]]),
     career:"SCA 교육 단계\n· 초급 (Foundation) → 중급 (Intermediate) → 고급 (Professional)\n· 수업 구성의 각 분야 설명은 초급 → 중급 → 고급 순서입니다"},
 };
+let addingCake=false;
+async function addCakeMaster(){
+  if(addingCake) return; addingCake=true;
+  try{
+    const b=db.batch(), id="cake-design-master", c=CONTENT[id];
+    if(!st.list.some(x=>x.id===id)){
+      const tart=st.list.find(x=>x.id==="tart");
+      b.set(db.collection(COL_C).doc(id),{name:"케이크디자인 마스터",group:"베이킹",category:"마스터 과정",icon:"🎂",order:(tart?.order??11)+0.5,
+        unit:c.unit,summary:c.summary,sessions:c.sessions,career:c.career,extras:[],photoCount:0,cover:null,coverPhotoId:null,updatedTs:Date.now()});
+    }
+    b.update(db.collection(COL_C).doc("_meta"),{v8:true});
+    await b.commit();
+  }catch(e){console.error(e);}
+}
 let applyingContent=false;
 async function applyContent(){
   if(applyingContent) return; applyingContent=true;
