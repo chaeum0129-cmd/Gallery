@@ -333,7 +333,7 @@ const MASTER = {id:"first-master", category:"진학 준비", name:"FIRST MASTER 
     {id:"s5",title:"각종 디저트",desc:"구움과자 · 마카롱 · 타르트"},
     {id:"s6",title:"제과제빵 기초",desc:"제과기능사 · 제빵기능사"}]};
 
-const SEED = SEED_ALL.filter(c=>!["home-bakery","cake-design","patisserie-basic","patisserie-expert"].includes(c.id));
+const SEED = SEED_ALL.filter(c=>!["barista-kbca","home-bakery","cake-design","patisserie-basic","patisserie-expert"].includes(c.id));
 
 /* ───────── 상태 ───────── */
 const st = {
@@ -379,6 +379,7 @@ db.collection(COL_C).onSnapshot(snap=>{
     else if(!meta.v3) applyMenu();
     else if(!meta.v4) removeOld();
     else if(!meta.v5) diplomaFix();
+    else if(!meta.v6) removeKbca();
   }
   st.ready = true; render();
 },err=>{console.error(err);$app.innerHTML='<div class="loading">데이터를 불러오지 못했어요.<br><small>'+esc(err.message)+'</small></div>';});
@@ -452,6 +453,19 @@ async function diplomaFix(){
       else b.set(ref,{name,group:"바리스타",category:"디플로마",order:o+add,unit:"회차",icon:"🎓",summary:"",career:"",sessions:[],extras:[],photoCount:0,cover:null,coverPhotoId:null,updatedTs:Date.now()});
     }
     b.update(db.collection(COL_C).doc("_meta"),{v5:true});
+    await b.commit();
+  }catch(e){console.error(e);}
+}
+// 바리스타 자격증(한국바리스타자격검정협회) 삭제 (한 번만 실행)
+let removingKbca=false;
+async function removeKbca(){
+  if(removingKbca) return; removingKbca=true;
+  try{
+    const ph = await db.collection(COL_P).where("curriculumId","==","barista-kbca").get();
+    const b=db.batch();
+    ph.docs.forEach(x=>b.delete(x.ref));
+    b.delete(db.collection(COL_C).doc("barista-kbca"));
+    b.update(db.collection(COL_C).doc("_meta"),{v6:true});
     await b.commit();
   }catch(e){console.error(e);}
 }
