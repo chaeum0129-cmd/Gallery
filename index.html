@@ -109,6 +109,13 @@ img{display:block}
 .stitle small{color:var(--gold);font-weight:500;font-size:14px}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:8px 14px;background:var(--cream);border-radius:16px;padding:14px}
 .sgrid.wide{grid-template-columns:1fr}
+.tracks{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.trk{flex:1;min-width:220px;display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:14px;border:1.5px solid var(--line);background:#fff;color:var(--navy);text-align:left}
+.trk b{font-size:17px;font-weight:800}
+.trk span{font-size:13px;color:var(--mute);flex:1}
+.trk em{font-style:normal;font-size:13px;font-weight:700;color:var(--gold)}
+.trk.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.trk.on span{color:rgba(255,255,255,.7)}.trk.on em{color:var(--gold2)}
 .scard{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;text-align:left;line-height:1.45}
 .scard.on{background:var(--navy);outline-color:var(--gold)}
 .scard.nophoto{background:#ddd0bf}
@@ -239,6 +246,8 @@ img{display:block}
 .pp .sc{display:flex;align-items:center;gap:2.2mm;background:#fff;border:.3mm solid var(--line);border-radius:1.8mm;padding:1.8mm 2.5mm;break-inside:avoid;font-size:9.5pt;line-height:1.4}
 .pp .sc .n{flex:none;align-self:center;width:5mm;height:5mm;border-radius:50%;background:var(--navy);color:var(--gold2);font-family:var(--serif);font-size:8pt;display:flex;align-items:center;justify-content:center}
 .pp .sc b{font-weight:700}
+.pp .tk{background:var(--navy);color:#fff;border-radius:1.8mm;padding:1.8mm 3mm;font-size:9.5pt;display:flex;gap:2.5mm;align-items:baseline}
+.pp .tk span{color:var(--gold2);font-size:8.3pt}
 .pp .sc i{font-style:normal;color:var(--gold2);margin:0 1.5mm}
 .pp .sc span{color:var(--mute);font-size:8.8pt}
 .pp .inf+.inf{margin-top:5mm}
@@ -544,6 +553,29 @@ const CONTENT = {
       ["물과 예방 정비","장비 구조·일상 점검·청소 도구 → 머신 내부 청소·부품 교체 주기·오류 예방 → 고장 진단·유지관리 프로세스·기술 매뉴얼"]]),
     career:"SCA 교육 단계\n· 초급 (Foundation) → 중급 (Intermediate) → 고급 (Professional)\n· 수업 구성의 각 분야 설명은 초급 → 중급 → 고급 순서입니다"},
 };
+/* 제과·제빵기능사 수업 순서표 (평일/주말) */
+const TS = arr => arr.map((t,i)=>({id:"s"+(i+1),title:t,desc:""}));
+const SCHEDULE = {
+  "pastry-cert":[
+    {id:"weekday",name:"평일반",when:"월·수 19:00~22:00 · 1일 3시간",sessions:TS(["과일케이크 · 마데라컵케이크","마들렌","타르트","소프트롤 · 젤리롤케이크","파운드케이크","쇼트브레드쿠키","버터스펀지(별립) · 시퐁케이크","흑미롤케이크","버터쿠키 · 초코머핀","초코롤케이크","다쿠와즈 · 슈","호두파이","버터스펀지(공립) · 브라우니","치즈케이크"])},
+    {id:"weekend",name:"주말반",when:"토 10:00~13:00 · 1일 3시간",sessions:TS(["슈 · 초코머핀","과일케이크 · 마데라컵케이크","마들렌 · 브라우니","소프트롤 · 버터스펀지(별립)","젤리롤케이크 · 버터스펀지(공립)","파운드케이크 · 쇼트브레드쿠키","버터쿠키 · 타르트","흑미롤케이크 · 초코롤케이크","호두파이 · 다쿠와즈","시퐁케이크 · 치즈케이크"])}],
+  "bread-cert":[
+    {id:"weekday",name:"평일반",when:"화·목 19:00~22:00 · 1일 3시간",sessions:TS(["단과자(트위스트) · 우유식빵","풀만식빵 · 빵도넛","크림빵","소보로빵","모카빵","버터톱식빵","밤식빵","버터롤 · 쌀식빵","그리시니 · 베이글","스위트롤","호밀빵 · 통밀빵","옥수수식빵","소시지빵","단팥빵 · 비상식빵"])},
+    {id:"weekend",name:"주말반",when:"토 14:00~17:30 · 1일 3.5시간",sessions:TS(["단과자(트위스트) · 빵도넛","풀만식빵 · 크림빵","소보로빵 · 버터톱식빵","밤식빵 · 모카빵","버터롤 · 쌀식빵","그리시니 · 베이글","호밀빵 · 통밀빵","우유식빵 · 스위트롤","옥수수식빵 · 소시지빵","비상식빵 · 단팥빵"])}],
+};
+const PREP = {id:"prep",title:"준비물",body:"· 앞치마 1장, 행주 2장\n· 만든 제품을 가져갈 수 있는 가방 또는 통"};
+let applyingSchedule=false;
+async function applySchedule(){
+  if(applyingSchedule) return; applyingSchedule=true;
+  const b=db.batch();
+  for(const [id,tracks] of Object.entries(SCHEDULE)){
+    const c=st.list.find(x=>x.id===id); if(!c) continue;
+    const extras=(c.extras||[]).filter(x=>x.title!=="준비물").concat([PREP]);
+    b.update(db.collection(COL_C).doc(id),{tracks,sessions:tracks[0].sessions,unit:"회차",extras,updatedTs:Date.now()});
+  }
+  b.update(db.collection(COL_C).doc("_meta"),{v9:true});
+  await b.commit();
+}
 let addingCake=false;
 async function addCakeMaster(){
   if(addingCake) return; addingCake=true;
@@ -576,7 +608,7 @@ async function applyContent(){
 let syncing=false;
 async function syncData(meta){
   if(syncing) return; syncing=true;
-  const steps=[["v2",addMaster],["v3",applyMenu],["v4",removeOld],["v5",diplomaFix],["v6",removeKbca],["v7",applyContent],["v8",addCakeMaster]];
+  const steps=[["v2",addMaster],["v3",applyMenu],["v4",removeOld],["v5",diplomaFix],["v6",removeKbca],["v7",applyContent],["v8",addCakeMaster],["v9",applySchedule]];
   const fails=[];
   for(const [k,fn] of steps){
     if(meta[k]) continue;
@@ -641,7 +673,7 @@ function route(){
   const m = location.hash.match(/^#\/c\/([^/]+)(?:\/s\/([^/]+))?/);
   const prevCid = st.cid;
   st.cid = m ? decodeURIComponent(m[1]) : null;
-  if(prevCid!==st.cid){ st.galOpen=false; st._galH=null; }
+  if(prevCid!==st.cid){ st.galOpen=false; st._galH=null; st.tid=null; }
   st.sid = m && m[2] ? decodeURIComponent(m[2]) : "all";
   if(st.cid) watchPhotos(st.cid);
   closeLB(true);
@@ -735,7 +767,7 @@ function homeHTML(){
   </div>`;
 }
 function cardHTML(c,i,len){
-  const n=(c.sessions||[]).length, p=c.photoCount||0;
+  const n=sessOf(c).length, p=c.photoCount||0;
   return `<div class="ccard" data-act="open" data-id="${esc(c.id)}">
     <div class="cv">${c.cover?`<img src="${c.cover}" alt="" loading="lazy"/>`:`<div class="ph">${esc(c.icon||"🥖")}</div>`}
       ${p?`<span class="cnt">📷 ${p}</span>`:''}</div>
@@ -743,7 +775,7 @@ function cardHTML(c,i,len){
       <span class="no">${pad(i+1)} · ${esc(c.category||"")}</span>
       <h3>${esc(c.name)}</h3>
       <div class="sm">${esc(c.summary||"")}</div>
-      <div class="meta">${n?`총 ${n}${esc(c.unit||"회차")}`:'구성 준비 중'}${p?` · 작품 ${p}장`:''}</div>
+      <div class="meta">${hasTracks(c)?c.tracks.map(t=>`${esc(t.name)} ${(t.sessions||[]).length}${esc(c.unit||"회차")}`).join(" · "):n?`총 ${n}${esc(c.unit||"회차")}`:'구성 준비 중'}${p?` · 작품 ${p}장`:''}</div>
       ${st.editing?`<div class="ord">
         <button class="pill sm" data-act="move" data-id="${esc(c.id)}" data-d="-1" ${i===0?'disabled':''}>▲ 위로</button>
         <button class="pill sm" data-act="move" data-id="${esc(c.id)}" data-d="1" ${i===len-1?'disabled':''}>▼ 아래로</button>
@@ -751,6 +783,11 @@ function cardHTML(c,i,len){
     </div>
   </div>`;
 }
+
+/* 평일반/주말반 등 반이 나뉜 과정 */
+const hasTracks = c => Array.isArray(c.tracks) && c.tracks.length>0;
+const curTrack = c => hasTracks(c) ? (c.tracks.find(t=>t.id===st.tid) || c.tracks[0]) : null;
+const sessOf = c => hasTracks(c) ? (curTrack(c).sessions||[]) : (c.sessions||[]);
 
 /* 설명이 긴 과정은 한 줄에 하나씩 */
 const wideRows = ss => ss.length>0 && ss.reduce((a,s)=>a+(s.desc||'').length,0)/ss.length > 34;
@@ -770,7 +807,7 @@ function sessLabel(c,sid){
 function detailHTML(){
   const c = cur();
   if(!c) return `<div class="cur-panel"><div class="cur-in"><div class="blank"><b>🔍</b>과정을 찾을 수 없어요.<br><br><button class="pill" data-act="home">전체 과정 보기</button></div></div></div>`;
-  const ss=c.sessions||[], unit=c.unit||"회차";
+  const ss=sessOf(c), unit=c.unit||"회차", tr=curTrack(c);
   if(st.sid!=="all" && st.sid!=="_none" && !ss.some(s=>s.id===st.sid)) st.sid="all";
   const total=st.photos.length;
 
@@ -797,6 +834,7 @@ function detailHTML(){
       </div>
     </div>
     <div class="stitle"><i>◆◆</i>${esc(unit)}별 수업 구성<i>◆◆</i></div>
+    ${hasTracks(c)?`<div class="tracks">${c.tracks.map(t=>`<button class="trk ${t.id===tr.id?'on':''}" data-act="trk" data-v="${esc(t.id)}"><b>${esc(t.name)}</b>${t.when?`<span>${esc(t.when)}</span>`:''}<em>${(t.sessions||[]).length}${esc(unit)}</em></button>`).join("")}</div>`:''}
     <div class="sgrid ${wideRows(ss)?'wide':''}">${cards||`<div class="sempty">아직 수업 구성이 없어요.${st.editing?' 위 [과정 수정]에서 추가하세요.':''}</div>`}
     </div>
     ${c.career?infoHTML(c.career,'과정 안내'):''}
@@ -906,14 +944,18 @@ function openEditor(c){
     ? {id:null,name:"",group:st.grp,category:st.cat==="전체"?"":st.cat,unit:"회차",icon:"🥖",summary:"",career:"",sessions:[],extras:[]}
     : JSON.parse(JSON.stringify({...c,cover:undefined}));
   st.draft.extras=st.draft.extras||[];
+  st.draft.ti=0; bindTrack();
   renderEditor();
 }
+function bindTrack(){ const d=st.draft; if(d.tracks&&d.tracks.length){ d.ti=Math.min(d.ti||0,d.tracks.length-1); d.sessions=d.tracks[d.ti].sessions=(d.tracks[d.ti].sessions||[]); } }
 function readDraft(){
   const d=st.draft, q=s=>document.getElementById(s);
   if(!q("f-name")) return;
   d.name=q("f-name").value.trim(); d.category=q("f-cat").value.trim(); d.group=q("f-grp").value; d.unit=q("f-unit").value;
   d.icon=q("f-icon").value.trim()||"🥖"; d.summary=q("f-sum").value.trim(); d.career=q("f-car").value;
   document.querySelectorAll(".srow").forEach((r,i)=>{ d.sessions[i].title=r.querySelector(".t").value; d.sessions[i].desc=r.querySelector(".d").value; });
+  const tn=q("f-tname"), tw=q("f-twhen");
+  if(tn && d.tracks){ d.tracks[d.ti].name=tn.value.trim()||d.tracks[d.ti].name; d.tracks[d.ti].when=tw.value.trim(); }
   document.querySelectorAll(".xrow").forEach((r,i)=>{ d.extras[i].title=r.querySelector(".xt").value; d.extras[i].body=r.querySelector(".xb").value; });
 }
 function renderEditor(){
@@ -921,7 +963,7 @@ function renderEditor(){
   $layer.innerHTML = `<div class="mbg" data-act="mbg"><div class="modal" data-stop>
     <div class="mh"><h3>${d.id?'과정 수정':'새 과정 추가'}</h3><button class="pill sm" data-act="close-m">✕</button></div>
     <div class="mb">
-      <div class="row2">
+      <div class="row2" style="grid-template-columns:1fr 280px">
         <div class="fl"><label>과정 이름</label><input id="f-name" value="${esc(d.name)}" placeholder="예: 제빵기능사"/></div>
         <div class="row2" style="grid-template-columns:1fr 1fr">
         <div class="fl"><label>그룹</label><select id="f-grp">${GROUPS.map(g=>`<option ${(d.group||groupOf(d))===g.k?'selected':''}>${g.k}</option>`).join("")}</select></div>
@@ -951,6 +993,15 @@ function renderEditor(){
       </div>
       <div class="fl">
         <label>수업 구성 (${esc(d.unit)}별 메뉴)</label>
+        ${d.tracks&&d.tracks.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+            ${d.tracks.map((t,i)=>`<button class="pill sm ${i===d.ti?'dark':''}" data-act="t-sel" data-i="${i}">${esc(t.name)} (${(t.sessions||[]).length})</button>`).join("")}
+            <button class="pill sm" data-act="t-add">＋ 반 추가</button>
+          </div>
+          <div class="row2" style="grid-template-columns:140px 1fr auto;margin-bottom:8px;align-items:end">
+            <div class="fl"><label>반 이름</label><input id="f-tname" value="${esc(d.tracks[d.ti].name)}"/></div>
+            <div class="fl"><label>요일 · 시간</label><input id="f-twhen" value="${esc(d.tracks[d.ti].when||'')}" placeholder="예: 화·목 19:00~22:00 · 1일 3시간"/></div>
+            <button class="pill sm" style="color:#c0392b;margin-bottom:4px" data-act="t-del">이 반 삭제</button>
+          </div>`:`<button class="pill sm" style="margin-bottom:8px" data-act="t-split">평일반 / 주말반으로 나누기</button>`}
         <div id="srows">${d.sessions.map((s,i)=>`<div class="srow">
           <span class="no">${pad(i+1)}</span>
           <input class="t" value="${esc(s.title)}" placeholder="메뉴 / 수업 제목"/>
@@ -973,7 +1024,10 @@ function renderEditor(){
 async function saveDraft(){
   readDraft(); const d=st.draft;
   if(!d.name){toast("과정 이름을 입력해 주세요");return;}
-  const data={name:d.name,group:d.group||"베이킹",category:d.category||"기타",unit:d.unit,icon:d.icon,summary:d.summary,career:d.career,
+  const tracks = d.tracks&&d.tracks.length ? d.tracks.map(t=>({id:t.id,name:t.name||"반",when:t.when||"",
+      sessions:(t.sessions||[]).filter(s=>s.title.trim()).map(s=>({id:s.id,title:s.title.trim(),desc:(s.desc||"").trim()}))})) : null;
+  if(tracks) d.sessions=d.tracks[0].sessions;
+  const data={tracks:tracks||[],name:d.name,group:d.group||"베이킹",category:d.category||"기타",unit:d.unit,icon:d.icon,summary:d.summary,career:d.career,
     extras:(d.extras||[]).filter(x=>(x.title||'').trim()||(x.body||'').trim()).map(x=>({id:x.id,title:(x.title||'').trim(),body:x.body||''})),
     sessions:d.sessions.filter(s=>s.title.trim()).map(s=>({id:s.id,title:s.title.trim(),desc:(s.desc||"").trim()})),updatedTs:Date.now()};
   try{
@@ -1007,8 +1061,9 @@ async function moveCurr(id,dir){
 /* ───────── A4 한 장 인쇄 ───────── */
 async function printCurr(){
   const c=cur(); if(!c) return;
-  const ss=c.sessions||[], unit=c.unit||"회차";
+  const ss=sessOf(c), unit=c.unit||"회차";
   const cols = (ss.length>4 && !wideRows(ss))?2:1;
+  const rowsHTML = list => list.map((s,i)=>`<div class="sc"><span class="n">${i+1}</span><div><b>${esc(s.title)}</b>${s.desc?`<i>/</i><span>${esc(s.desc)}</span>`:''}</div></div>`).join("");
   const ph=[...st.photos].sort((a,b)=>(b.id===c.coverPhotoId)-(a.id===c.coverPhotoId)).slice(0,6);
   const pbox=(text,label)=>{
     const lines=String(text||"").split(/\r?\n/);
@@ -1024,7 +1079,9 @@ async function printCurr(){
     </div>
     ${c.summary?`<div class="sum">${esc(c.summary)}</div>`:''}
     ${ss.length?`<div class="st"><i>◆◆</i>${esc(unit)}별 수업 구성<i>◆◆</i></div>
-    <div class="sg" style="grid-template-columns:repeat(${cols},1fr)">${ss.map((s,i)=>`<div class="sc"><span class="n">${i+1}</span><div><b>${esc(s.title)}</b>${s.desc?`<i>/</i><span>${esc(s.desc)}</span>`:''}</div></div>`).join("")}</div>`:''}
+    ${hasTracks(c)
+      ? `<div class="sg" style="grid-template-columns:repeat(${c.tracks.length},1fr);align-items:start">${c.tracks.map(t=>`<div style="display:flex;flex-direction:column;gap:1.8mm"><div class="tk"><b>${esc(t.name)}</b>${t.when?`<span>${esc(t.when)}</span>`:''}</div>${rowsHTML(t.sessions||[])}</div>`).join("")}</div>`
+      : `<div class="sg" style="grid-template-columns:repeat(${cols},1fr)">${rowsHTML(ss)}</div>`}`:''}
     ${pbox(c.career,"과정 안내")}${(c.extras||[]).map(x=>pbox(x.body,x.title||"안내")).join("")}
     ${ph.length?`<div class="gt"><span class="e">GALLERY</span><b>이 과정에서 배우는 작품</b></div>
       <div class="gp" style="grid-template-columns:repeat(3,1fr)">${ph.map(p=>`<img src="${p.data}" alt=""/>`).join("")}</div>`:''}
@@ -1090,6 +1147,7 @@ document.addEventListener("click",async e=>{
   switch(a){
     case "home": go(""); break;
     case "cat": st.cat=el.dataset.v; render(); break;
+    case "trk": st.tid=el.dataset.v; render(); break;
     case "grp": st.grp=el.dataset.v; st.cat="전체"; sessionStorage.setItem("first_curr_grp",st.grp); render(); break;
     case "open": if(e.target.closest("[data-act='move']")) return; go("#/c/"+encodeURIComponent(el.dataset.id)); break;
     case "move": e.stopPropagation(); moveCurr(el.dataset.id,+el.dataset.d); break;
@@ -1125,6 +1183,11 @@ document.addEventListener("click",async e=>{
       setTimeout(()=>{const r=document.querySelectorAll(".xrow .xt");r[r.length-1]?.focus();},0); break;
     case "x-del": readDraft(); d.extras.splice(+el.dataset.i,1); renderEditor(); break;
     case "x-up": { readDraft(); const i=+el.dataset.i; [d.extras[i-1],d.extras[i]]=[d.extras[i],d.extras[i-1]]; renderEditor(); break; }
+    case "t-sel": readDraft(); d.ti=+el.dataset.i; bindTrack(); renderEditor(); break;
+    case "t-add": readDraft(); d.tracks.push({id:"t"+Date.now().toString(36),name:"새 반",when:"",sessions:[]}); d.ti=d.tracks.length-1; bindTrack(); renderEditor(); break;
+    case "t-del": readDraft(); if(d.tracks.length<=1){ d.sessions=[...(d.tracks[0].sessions||[])]; d.tracks=[]; d.ti=0; }
+      else if(confirm(`'${d.tracks[d.ti].name}' 반의 수업 구성을 지울까요?`)){ d.tracks.splice(d.ti,1); d.ti=0; bindTrack(); } renderEditor(); break;
+    case "t-split": readDraft(); d.tracks=[{id:"weekday",name:"평일반",when:"",sessions:d.sessions},{id:"weekend",name:"주말반",when:"",sessions:JSON.parse(JSON.stringify(d.sessions))}]; d.ti=0; bindTrack(); renderEditor(); break;
     case "s-del": readDraft(); d.sessions.splice(+el.dataset.i,1); renderEditor(); break;
     case "s-up": case "s-dn": { readDraft(); const i=+el.dataset.i, j=a==="s-up"?i-1:i+1;
       if(j>=0&&j<d.sessions.length){[d.sessions[i],d.sessions[j]]=[d.sessions[j],d.sessions[i]];} renderEditor(); break; }
