@@ -108,6 +108,7 @@ img{display:block}
 .stitle i{color:var(--gold);font-style:normal;font-size:12px;letter-spacing:4px}
 .stitle small{color:var(--gold);font-weight:500;font-size:14px}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:8px 14px;background:var(--cream);border-radius:16px;padding:14px}
+.sgrid.wide{grid-template-columns:1fr}
 .scard{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;text-align:left;line-height:1.45}
 .scard.on{background:var(--navy);outline-color:var(--gold)}
 .scard.nophoto{background:#ddd0bf}
@@ -241,7 +242,7 @@ img{display:block}
 .pp .sc i{font-style:normal;color:var(--gold2);margin:0 1.5mm}
 .pp .sc span{color:var(--mute);font-size:8.8pt}
 .pp .inf+.inf{margin-top:5mm}
-.pp .inf{margin-top:6mm;position:relative;border:.35mm solid var(--gold2);border-radius:3mm;padding:5mm 5mm 3.5mm;columns:2;column-gap:7mm}
+.pp .inf{margin-top:6mm;position:relative;border:.35mm solid var(--gold2);border-radius:3mm;padding:5mm 5mm 3.5mm}
 .pp .inf .lg{position:absolute;top:-2.8mm;left:5mm;background:var(--gold);color:#fff;font-size:8.5pt;font-weight:700;padding:.6mm 3mm;border-radius:1.2mm}
 .pp .inf div{font-size:9.5pt;line-height:1.65;color:var(--ink2);break-inside:avoid}
 .pp .inf div.h{color:var(--gold);font-weight:700;margin-top:1.5mm}
@@ -380,6 +381,7 @@ db.collection(COL_C).onSnapshot(snap=>{
     else if(!meta.v4) removeOld();
     else if(!meta.v5) diplomaFix();
     else if(!meta.v6) removeKbca();
+    else if(!meta.v7) applyContent();
   }
   st.ready = true; render();
 },err=>{console.error(err);$app.innerHTML='<div class="loading">데이터를 불러오지 못했어요.<br><small>'+esc(err.message)+'</small></div>';});
@@ -469,6 +471,94 @@ async function removeKbca(){
     await b.commit();
   }catch(e){console.error(e);}
 }
+/* ───────── 기존 커리큘럼 자료로 채운 과정 내용 (한 번만 적용) ───────── */
+const S2 = (arr)=>arr.map((x,i)=>({id:"c"+(i+1),title:Array.isArray(x)?x[0]:x,desc:Array.isArray(x)?(x[1]||""):""}));
+const DIPLOMA_NOTE = "· 베이킹 디플로마 구성 과정 — 과정당 20P, 총 100P 이상 획득 시 베이킹 디플로마 학위 수여\n· 마지막 회차는 자격시험으로 진행됩니다.";
+const EUCA_NOTE = (en)=>`EUCA 국제 자격 · ${en}\n· 레벨별 자격 취득\n· EUCA 디플로마 필수 모듈 (5개 모듈 100P 획득 시 디플로마 학위)`;
+const CONTENT = {
+  /* ── 베이킹 디플로마 구성 과정 ── */
+  "macaron":{unit:"회차", summary:"프렌치·이탈리안·스위스 머랭으로 꼬끄를 만들고, 다양한 디자인의 마카롱을 완성하는 과정",
+    sessions:S2(["프렌치 머랭 마카롱","이탈리안 머랭 마카롱","스위스 머랭 마카롱","빼빼로 마카롱","곰돌이 마카롱","마카롱 케이크","캐릭터 마카롱","창작 데코레이션",["마카롱 자격시험","또는 창작 데코레이션"]]),
+    career:DIPLOMA_NOTE},
+  "baked-goods":{unit:"회차", summary:"마들렌·휘낭시에 등 디저트의 기본이 되는 다양한 구움과자를 만드는 과정",
+    sessions:S2(["레몬 / 초코 마들렌","소보로 밤 파운드케이크","초코 / 녹차 스모어쿠키","달고나 스콘","쿠키슈","휘낭시에","에끌레어","빨미까레","구움과자 자격시험"]),
+    career:DIPLOMA_NOTE},
+  "tart":{unit:"회차", summary:"버터 반죽에 공법과 재료를 달리해 다양한 디자인의 타르트를 만드는 과정",
+    sessions:S2(["블루베리 타르트","에그 타르트","레몬 머랭 타르트","몽블랑 타르트","쇼콜라 타르트","딸기무스 타르트","슈가크래프트 장식 & 스위스 머랭 쿠키","키쉬 타르트","타르트 자격시험"]),
+    career:DIPLOMA_NOTE},
+  "boulanger":{unit:"회차", summary:"이스트로 발효시킨 반죽으로 깜파뉴·치아바타 등 다양한 빵을 만드는 과정",
+    sessions:S2(["피칸 호두 식빵","브레첼","크랜베리 식빵","쁘띠 바게트","크로아상","깜파뉴","올리브 치아바타","브리오슈 & 크림치즈","블랑제 자격시험"]),
+    career:DIPLOMA_NOTE},
+  "chocolate":{unit:"회차", summary:"초콜렛 적온처리(템퍼링)를 깊이 이해하고 몰딩·디핑·공예까지 배우는 과정",
+    sessions:S2([["템퍼링의 기초","수냉법 · 대리석법 · 접종법 이론"],["망디안 초콜렛","수냉법"],["바나나 가나슈 다크 몰딩 초콜렛","수냉법"],["아망드 초콜렛","대리석법"],"초콜렛 공예 기초",["홍차 가나슈 밀크 디핑 초콜렛","대리석법"],["레몬 가나슈 화이트 몰딩 초콜렛","접종법"],"초코 무스케이크","초콜렛 자격시험"]),
+    career:DIPLOMA_NOTE},
+  "baking-diploma":{unit:"과정", summary:"마카롱·구움과자·타르트·블랑제·케이크 디자인·초콜렛, 6개 테마로 고퀄리티 메뉴를 배우는 베이킹 학위 과정",
+    sessions:S2([["마카롱","머랭 3종 꼬끄 · 디자인 마카롱 · 마카롱 케이크"],["구움과자","마들렌 · 파운드 · 스콘 · 휘낭시에 · 에끌레어 등"],["타르트","과일 · 무스 · 쇼콜라 · 키쉬 타르트"],["블랑제","식빵 · 크로아상 · 깜파뉴 · 치아바타 · 브리오슈"],["케이크 디자인","아이싱 · 파이핑 · 장미 꽃 짜기 · 레터링 · 실전 케이크"],["초콜렛","템퍼링 · 몰딩 · 디핑 · 초콜렛 공예"]]),
+    career:"베이킹 디플로마란?\n· 변화하는 소비 패턴과 트렌드를 반영해, 제과제빵 산업의 필수 모듈로 설계된 학위 과정\n\n특징\n· 테마별 고퀄리티 메뉴로 디저트를 폭넓게 이해\n· 소수 인원 실습 — 품목별 질의응답으로 다양한 팁 습득\n· 기초부터 고난이도 기술까지 심화 학습\n\n이런 분께 추천해요\n· 최신 트렌드에 맞춘 교육이 필요한 파티시에\n· 자기 개발·신메뉴 개발에 한계를 느끼는 제과제빵 종사자\n· 나만의 시그니처 메뉴가 필요한 창업 준비생\n· 입시를 목표로 자격증과 베이킹 실력을 키우고 싶은 분",
+    extras:[{id:"x1",title:"학위 취득 · 혜택",body:"· 과정당 20P, 총 100P 이상 획득 시 베이킹 디플로마 학위 수여\n· 응시료 최대 120만원 자체 지원\n· 자격증 / 강사양성 / 감독관 / 대학입시 대비 커리큘럼"}]},
+
+  /* ── 베이킹 클래스 ── */
+  "sourdough":{unit:"회차", summary:"천연발효종을 이용한 실전 프로 클래스 — 건강하고 깊은 맛의 빵을 만듭니다",
+    sessions:S2([["천연발효종 만들기","기본제법 (BASIC)"],["캄파뉴 바게트","오토리즈 (AUTOLYSE)"],["플레인 치아바타","오토리즈 (AUTOLYSE)"],["화이트 루스틱","오토리즈 (AUTOLYSE)"],["풀리시 바게트","풀리시 (POOLISH)"],["피타브레드","풀리시 (POOLISH)"],["통밀 50% 식빵","통밀 제법 (WHOLE WHEAT)"],["통밀 검정깨 베이글","통밀 제법 (WHOLE WHEAT)"],["퐁드 세이글","호밀 르방 (RYE LEVAIN)"],["오트밀 통밀빵","순수 르방 (PURE LEVAIN)"]]),
+    career:"수업 특징\n· 살아있는 발효종 노하우 — 건강한 천연발효종 배양법과 안정적인 관리 팁\n· 깊은 풍미를 만드는 제법 — 오토리즈·르방·풀리시를 활용한 프로급 제빵 기술\n· 소화가 잘되는 건강빵 — 좋은 원재료와 정성 어린 시간으로 완성하는 프리미엄 빵",
+    extras:[{id:"x1",title:"제법이란?",body:"원재료 비율, 사전 반죽(발효종) 사용 여부, 반죽·발효 방식을 조합해 빵을 만드는 전체 공정이에요. 어떤 제법을 쓰느냐에 따라 풍미·식감·보존성·볼륨이 달라집니다.\n\n6가지 제법\n· 기본제법 (BASIC) — 르방(천연발효종)의 기초 종균을 만드는 단계\n· 오토리즈 (AUTOLYSE) — 본반죽 전 밀가루와 물만 섞어 휴지 (이스트·소금 미첨가)\n· 풀리시 (POOLISH) — 밀가루와 물 1:1에 소량의 이스트로 장시간 발효시키는 사전 반죽\n· 통밀 제법 (WHOLE WHEAT) — 껍질과 씨눈이 살아있는 통밀가루가 주재료\n· 호밀 르방 (RYE LEVAIN) — 호밀가루와 물로 발효시킨 호밀 전용 발효종 사용\n· 순수 르방 (PURE LEVAIN) — 첨가물 없이 밀가루와 물로만 키운 천연발효종 사용"}]},
+  "pet-bakery":{unit:"회차", summary:"반려동물을 위한 건강하고 사랑스러운 수제 간식 & 케이크 12회차 과정",
+    sessions:S2([["발바닥 마들렌","쌀가루 반죽·펫 영양 이론 · 캐롭 글레이징 발바닥 디테일"],["스위스 롤 멍케이크","천연 색소 패턴 시트 · 크림 롤링·단면 아트"],["레인보우 미니 도넛","천연 분말(비트·단호박 등) 조색 · 코티지치즈 아이싱·데코"],["에그 멍타르트","글루텐프리 타르트지 성형 · 캐롭 스텐실 발바닥 데코"],["단호박 식빵 & 멍카롱","반려견 전용 미니 브레드 · 쌀가루·닭가슴살 멍카롱"],["오리안심 멍도그 & 붕어빵","오리안심 스틱 성형·드리즐 · 고구마·연어 필링 붕어빵"],["베리 티라미수 보틀 케이크","쌀 스펀지·리코타 크림 레이어 · 투명 보틀 스텐실 아트"],["고구마 레터링 도시락 케이크","닭가슴살 시트·고구마 아이싱 · 레터링·파이핑"],["앙금 플라워 컵케이크","단호박·자색고구마 천연 조색 · 장미·작약 꽃잎 파이핑"],["톰과 제리 치즈케이크","락토프리 크림치즈 배합 · 치즈 홀 입체 몰드 성형"],["반려견 얼굴 입체 케이크","돔 시트 카빙·천연 색소 크림 · 반려견 모질·입체 표정 구현"],["2단 생일 파티 케이크","1~11회차 기법 총망라 2단 제작 · 패키징·선물 촬영 실습"]]),
+    career:"· 정원: 소수정예 밀착 지도\n· 대상: 취미, 창업, 펫 푸드 전문가 과정"},
+
+  /* ── 바리스타 (EUCA 모듈) ── */
+  "barista-skill":{unit:"레벨", summary:"EUCA Barista Skill — 에스프레소 추출부터 라떼아트·블렌딩 프로파일까지 3단계 레벨 과정",
+    sessions:[{id:"lv1",title:"LV.1",desc:"커피학 기초 · 에스프레소 머신·그라인더 사용/관리 · 추출 루틴(도징·레벨링·탬핑) · 우유 스티밍·카푸치노"},
+      {id:"lv2",title:"LV.2",desc:"추출 이론 심화(과소·정상·과다 추출) · 추출 변수 이해 · 라떼아트 기초(밀어넣기·핸들링) · 무결 하트·결하트"},
+      {id:"lv3",title:"LV.3",desc:"추출·머신 이론 심화 · 아로마 플레이버 휠 활용 에스프레소 센서리 · 블렌딩 원두 프로파일 작성·프레젠테이션 · 로제타·윙튤립"}],
+    career:EUCA_NOTE("Barista Skill LV.1 · LV.2 · LV.3")},
+  "latte-art":{unit:"레벨", summary:"EUCA Latte Art Design — 우유 스티밍 이론부터 로제타·윙튤립 패턴까지",
+    sessions:[{id:"lv1",title:"LV.1",desc:"우유 스티밍 이론(폼 두께·공기주입·롤링) · 테크닉 기초(밀어넣기·핸들링·유량 세팅) · 무결 하트·결하트·무결 튤립"},
+      {id:"lv2",title:"LV.2",desc:"패턴 심화 · 테크닉 구조 이해(유량·낙차·유속) · 로제타·윙튤립"}],
+    career:EUCA_NOTE("Latte Art Design LV.1 · LV.2")},
+  "brewing":{unit:"레벨", summary:"EUCA Brewing Craft — 추출 이론을 바탕으로 나만의 핸드드립 레시피를 설계",
+    sessions:[{id:"lv1",title:"LV.1",desc:"지역별 커피 맛 특징·센서리 · 추출 이론(맛 성분 추출 순서·함량) · 추출 형태(침지·여과·가압·달임식) · 핸드드립 레시피 작성·실습"},
+      {id:"lv2",title:"LV.2",desc:"신맛·단맛 위주 핸드드립 구성 · 로스팅/브루잉 디펙트 보완 추출 · 분쇄도·물 온도·추출도구별 맛 차이 · 골든컵 비율 타겟 추출"}],
+    career:EUCA_NOTE("Brewing Craft LV.1 · LV.2")},
+  "sensory":{unit:"레벨", summary:"EUCA Sensory Cupping & Tasting — 후각·미각 훈련과 커핑으로 커피를 평가하는 감각 키우기",
+    sessions:[{id:"lv1",title:"LV.1",desc:"센서리 기초 이론(미각 분석·컵노트 해석) · 아로마 키트 후각 훈련 · 아로마 플레이버 휠 활용 · 커핑 실습"},
+      {id:"lv2",title:"LV.2",desc:"커핑 심화(트라이앵글러 테스트) · 커머셜·커머셜 플러스·스페셜티 원두 등급 구분 · 워시드/내추럴 가공 구분 · 후각·미각 이론 심화"}],
+    career:EUCA_NOTE("Sensory Cupping & Tasting LV.1 · LV.2")},
+  "roasting":{unit:"레벨", summary:"EUCA Roasting Coffee Science — 로스팅 이론과 프로파일 설계로 원하는 맛 만들기",
+    sessions:[{id:"lv1",title:"LV.1",desc:"로스팅 이론(온도 세팅·열원) · 로스터 기초 사용법(직화식·열풍식·전도식) · 프로파일 작성·물리/화학 반응 · 목표 색상값 로스팅 실습"},
+      {id:"lv2",title:"LV.2",desc:"로스팅 정도별 맛 차이(라이트·미디엄·다크) · 로스팅 커피 커핑·센서리 · 내추럴/워시드 가공별 프로파일 · 생두 컵노트에 맞는 색상값 실습"}],
+    career:EUCA_NOTE("Roasting Coffee Science LV.1 · LV.2")},
+
+  /* ── 디플로마 ── */
+  "barista-euca":{unit:"모듈", summary:"바리스타 스킬·라떼아트·로스팅·센서리·브루잉 5개 필수 모듈로 EUCA 국제 디플로마 학위를 취득하는 과정",
+    sessions:S2([["바리스타 스킬","Barista Skill LV.1 + 2 + 3"],["라떼아트 디자인","Latte Art Design LV.1 + 2"],["로스팅 커피사이언스","Roasting Coffee Science LV.1 + 2"],["센서리 커핑 & 테이스팅","Sensory Cupping & Tasting LV.1 + 2"],["브루잉 크래프트","Brewing Craft LV.1 + 2"],["강사 · 감독관 준비","Trainer / Supervisor preparation"]]),
+    career:"디플로마란?\n· 바리스타 스킬뿐 아니라 로스팅·센서리·브루잉 등 커피 전반의 지식과 기술을 갖춘 바리스타에게 주어지는 학위\n\n특징\n· 기초부터 시작해 국제 디플로마 학위까지 취득\n· 최소 인원으로 한 명 한 명 포인트를 맞춘 진행\n· 최신 스킬을 꾸준히 도입한 트렌디한 교육\n\n이런 분께 추천해요\n· 교육업 종사 희망 — 바리스타 강사, 학원 운영\n· 바리스타 실무 희망 — 스펙업, 커리어, 커피 연구\n· 카페 창업 희망 — 프리미엄 커피 전문점 창업",
+    extras:[{id:"x1",title:"디플로마 취득 · 혜택",body:"포인트\n· BASIC 5P × 5과정 · EXPERT 10P × 5과정 · MASTER 25P × 1과정\n· 5개 필수 모듈 100P 획득 시 EUCA 디플로마 학위 수여\n\n혜택\n· 감독관 자격 취득 (AET 부여)\n· 디플로마 등록 시 응시료 무료 (총 215만원 혜택)"},
+      {id:"x2",title:"강사 / 감독관 양성과정",body:"· 강의 중 생길 수 있는 변수를 양성과정에서 미리 경험하고, 강의 밸런스를 잡아줍니다\n· 퍼스트아카데미 외에서도 강의할 수 있는 역량을 만들어 줍니다\n\n진행 순서\n· 01 디플로마 수업 완료 및 자격증 취득\n· 02 정규강사 바리스타 스킬 수업 서브 강사 참관 · 현장 실습\n· 03 수업 커리큘럼 제작 · 프레젠테이션 후 피드백·수정보완\n· 04 바리스타 스킬 시험 감독 교육 (현장 실습)\n· 05 바리스타 스킬 소수 수업 1~4회 진행 (1:1 또는 1:2)\n· 06 바리스타 스킬 정규 수업 진행"}]},
+  "barista-sca":{unit:"분야", summary:"SCA(Specialty Coffee Association) 7개 분야를 초급 → 중급 → 고급 단계로 배우는 과정",
+    sessions:S2([["바리스타 스킬","에스프레소 추출·스티밍·위생 → 추출 변수·라떼아트 패턴·바 운영 → 머신 세팅·고급 라떼아트·매장 오퍼레이션"],
+      ["브루잉","추출 도구·분쇄도·물 온도·필터 → 추출 변수별 맛 분석·추출법 실습 → 고급 레시피 개발·품질 유지 추출 설계"],
+      ["센서리 (감각 평가)","향미 구분·컵 테이스팅·신맛/쓴맛 → 커핑 표준·향미 노트·결점두 감별 → 복합 향미 분석·품질 비교·Q-Grade 대비"],
+      ["로스팅","로스터 종류·로스팅 단계·색상/소리 변화 → 프로파일 비교·생두별 실험·컵테스트 → 레시피 설계·상업용 생산·프로파일 관리"],
+      ["그린빈 (생두)","품종·산지·가공 방식·보관법 → 생두 등급·결점두 샘플링·가공별 향미 → 소싱 분석·마이크로랏 감별·블렌딩 설계"],
+      ["지속가능성","물의 역할·지속가능성 개념·환경/윤리 생산 → TDS·pH·공정무역/친환경 사례·폐수 처리 → 물 조성별 추출 품질·지속 가능한 메뉴·ESG 운영"],
+      ["물과 예방 정비","장비 구조·일상 점검·청소 도구 → 머신 내부 청소·부품 교체 주기·오류 예방 → 고장 진단·유지관리 프로세스·기술 매뉴얼"]]),
+    career:"SCA 교육 단계\n· 초급 (Foundation) → 중급 (Intermediate) → 고급 (Professional)\n· 수업 구성의 각 분야 설명은 초급 → 중급 → 고급 순서입니다"},
+};
+let applyingContent=false;
+async function applyContent(){
+  if(applyingContent) return; applyingContent=true;
+  try{
+    const b=db.batch(), have=new Set(st.list.map(c=>c.id));
+    for(const [id,c] of Object.entries(CONTENT)){
+      if(!have.has(id)) continue;
+      b.update(db.collection(COL_C).doc(id),{unit:c.unit,summary:c.summary,sessions:c.sessions,career:c.career||"",extras:c.extras||[],updatedTs:Date.now()});
+    }
+    b.update(db.collection(COL_C).doc("_meta"),{v7:true});
+    await b.commit();
+  }catch(e){console.error(e);}
+}
+
 let applyingMenu=false;
 async function applyMenu(){
   if(applyingMenu) return; applyingMenu=true;
@@ -627,6 +717,9 @@ function cardHTML(c,i,len){
   </div>`;
 }
 
+/* 설명이 긴 과정은 한 줄에 하나씩 */
+const wideRows = ss => ss.length>0 && ss.reduce((a,s)=>a+(s.desc||'').length,0)/ss.length > 34;
+
 /* ── 사진 헬퍼 ── */
 function photosOf(sid,c){
   const ids = new Set((c.sessions||[]).map(s=>s.id));
@@ -669,7 +762,7 @@ function detailHTML(){
       </div>
     </div>
     <div class="stitle"><i>◆◆</i>${esc(unit)}별 수업 구성<i>◆◆</i></div>
-    <div class="sgrid">${cards||`<div class="sempty">아직 수업 구성이 없어요.${st.editing?' 위 [과정 수정]에서 추가하세요.':''}</div>`}
+    <div class="sgrid ${wideRows(ss)?'wide':''}">${cards||`<div class="sempty">아직 수업 구성이 없어요.${st.editing?' 위 [과정 수정]에서 추가하세요.':''}</div>`}
     </div>
     ${c.career?infoHTML(c.career,'과정 안내'):''}
     ${(c.extras||[]).map(x=>infoHTML(x.body,x.title||'안내')).join('')}
@@ -880,7 +973,7 @@ async function moveCurr(id,dir){
 async function printCurr(){
   const c=cur(); if(!c) return;
   const ss=c.sessions||[], unit=c.unit||"회차";
-  const cols = ss.length>4?2:1;
+  const cols = (ss.length>4 && !wideRows(ss))?2:1;
   const ph=[...st.photos].sort((a,b)=>(b.id===c.coverPhotoId)-(a.id===c.coverPhotoId)).slice(0,6);
   const pbox=(text,label)=>{
     const lines=String(text||"").split(/\r?\n/);
