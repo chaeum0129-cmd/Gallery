@@ -172,7 +172,9 @@ img{display:block}
 .gstrip.grid .gtile{height:170px}
 .gtile.dragging{opacity:.35}
 .gtile.dropon{outline:3px solid var(--gold2);outline-offset:2px}
-.gstrip.grid .gtile{cursor:grab}
+.gstrip.grid .gtile{cursor:grab;touch-action:pan-y;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.gtile.ghost{position:fixed;z-index:600;pointer-events:none;opacity:.9;box-shadow:0 14px 40px rgba(0,0,0,.45);transform:scale(1.04);cursor:grabbing}
+.gtile img{-webkit-touch-callout:none}
 .gtile .dup{position:absolute;left:8px;top:8px;background:#c0392b;color:#fff;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px}
 .gnav{position:absolute;top:calc(50% + 28px);transform:translateY(-50%);width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.9);color:var(--navy);font-size:28px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:2}
 .gnav.p{left:10px}.gnav.n{right:10px}
@@ -182,7 +184,7 @@ img{display:block}
 .gstrip:not(.grid) .gtile img{-webkit-user-drag:none;user-select:none}
 .gtile img{height:100%;width:auto;max-width:none;object-fit:cover}
 .gtile .bd{position:absolute;left:8px;top:8px;background:rgba(30,34,53,.78);color:var(--gold2);font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gtile .star{position:absolute;right:8px;top:8px;background:var(--gold);color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px}
+.gtile .star{z-index:1;position:absolute;right:8px;top:8px;background:var(--gold);color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px}
 .gtile .ed{position:absolute;left:0;right:0;bottom:0;padding:8px;display:flex;gap:6px;background:linear-gradient(transparent,rgba(0,0,0,.8))}
 .gtile .ed select{flex:1;min-width:0;height:30px;border-radius:8px;border:none;font-size:12px;padding:0 6px;background:rgba(255,255,255,.95);color:var(--ink)}
 .gtile .ed button.cv{width:auto;padding:0 10px;font-size:12px;font-weight:700}
@@ -720,7 +722,11 @@ function watchPhotos(cid){
   st.unsubP = db.collection(COL_P).where("curriculumId","==",cid).onSnapshot(snap=>{
     st.photos = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.ord??a.ts??0)-(b.ord??b.ts??0));
     st.photosLoaded=true;
-    if(st.cid===cid){ render(); if(st.lb) renderLB(); }
+    if(st.cid===cid){
+      render(); if(st.lb) renderLB();
+      const c=cur(), first=st.photos[0];
+      if(c && first && c.coverPhotoId!==first.id && !snap.metadata.hasPendingWrites) setCover(first.id,first.data).catch(()=>{});
+    }
   },err=>{console.error(err);toast("사진을 불러오지 못했어요");});
 }
 
@@ -934,6 +940,57 @@ async function dropPhoto(dragId,targetId){
   ids.splice(t<0?ids.length:t,0,dragId); await reorderPhotos(ids);
 }
 
+/* 끌어서 순서 바꾸기 — PC는 누르고 끌기, 태블릿·폰은 길게 누른 뒤 끌기 */
+const PD={start:null,drag:null,timer:null,noClick:false};
+function pdTileAt(x,y){ const el=document.elementFromPoint(x,y); return el?el.closest("#gstrip .gtile"):null; }
+function pdBegin(x,y){
+  const t=PD.start.tile, r=t.getBoundingClientRect(), g=t.cloneNode(true);
+  g.className="gtile ghost"; g.querySelector(".ed")?.remove();
+  Object.assign(g.style,{width:r.width+"px",height:r.height+"px",left:(x-r.width/2)+"px",top:(y-r.height/2)+"px"});
+  document.body.appendChild(g); t.classList.add("dragging");
+  PD.drag={id:t.dataset.pid,tile:t,ghost:g,w:r.width,h:r.height};
+  if(navigator.vibrate) navigator.vibrate(25);
+}
+function pdMove(x,y){
+  const d=PD.drag; d.ghost.style.left=(x-d.w/2)+"px"; d.ghost.style.top=(y-d.h/2)+"px";
+  document.querySelectorAll("#gstrip .dropon").forEach(e=>e.classList.remove("dropon"));
+  const t=pdTileAt(x,y); if(t&&t!==d.tile) t.classList.add("dropon");
+  const gs=document.getElementById("gstrip"); if(gs){ const r=gs.getBoundingClientRect();   // 가장자리에 가면 자동 스크롤
+    if(y<r.top+50) gs.scrollTop-=14; else if(y>r.bottom-50) gs.scrollTop+=14; }
+}
+function pdEnd(x,y){
+  clearTimeout(PD.timer); const d=PD.drag; PD.start=null; PD.drag=null;
+  if(!d) return;
+  const t=pdTileAt(x,y); d.ghost.remove(); d.tile.classList.remove("dragging");
+  document.querySelectorAll("#gstrip .dropon").forEach(e=>e.classList.remove("dropon"));
+  PD.noClick=true; setTimeout(()=>PD.noClick=false,250);
+  if(t && t!==d.tile) dropPhoto(d.id,t.dataset.pid);
+}
+function bindPhotoDrag(gs){
+  gs.onpointerdown=e=>{
+    if(e.button>0 || e.target.closest(".ed")) return;
+    const t=e.target.closest(".gtile"); if(!t) return;
+    PD.start={tile:t,x:e.clientX,y:e.clientY,mouse:e.pointerType==="mouse"};
+    clearTimeout(PD.timer);
+    if(!PD.start.mouse) PD.timer=setTimeout(()=>{ if(PD.start&&!PD.drag) pdBegin(PD.start.x,PD.start.y); },350);
+  };
+  gs.addEventListener("touchmove",e=>{ if(PD.drag) e.preventDefault(); },{passive:false});
+  gs.addEventListener("click",e=>{ if(PD.noClick){ e.stopPropagation(); e.preventDefault(); } },true);
+  gs.oncontextmenu=e=>{ if(PD.start||PD.drag) e.preventDefault(); };
+}
+window.addEventListener("pointermove",e=>{
+  if(!PD.start) return;
+  const dist=Math.hypot(e.clientX-PD.start.x,e.clientY-PD.start.y);
+  if(!PD.drag){
+    if(PD.start.mouse && dist>6) pdBegin(e.clientX,e.clientY);
+    else if(!PD.start.mouse && dist>10){ clearTimeout(PD.timer); PD.start=null; }   // 그냥 스크롤
+    return;
+  }
+  e.preventDefault(); pdMove(e.clientX,e.clientY);
+},{passive:false});
+window.addEventListener("pointerup",e=>pdEnd(e.clientX,e.clientY));
+window.addEventListener("pointercancel",e=>{ if(!PD.drag){ clearTimeout(PD.timer); PD.start=null; } });
+
 /* 같은 사진(내용이 똑같은 파일)이 두 번 이상 올라간 것 찾기 */
 const photoKey = p => (p.data||"").length+":"+(p.data||"").slice(800,1100)+":"+(p.data||"").slice(-300);
 function findDups(L){
@@ -978,17 +1035,13 @@ function galleryHTML(c){
 }
 
 function gtileHTML(p,c,idx,isDup){
-  const isCover=c.coverPhotoId===p.id;
   const w = p.width&&p.height ? `style="aspect-ratio:${p.width}/${p.height}"` : "";
-  return `<div class="gtile" data-act="lb" data-i="${idx}" data-pid="${p.id}" ${st.editing?'draggable="true"':''} ${w}>
-    <img src="${p.data}" alt="" loading="lazy" ${w}/>
-    ${isCover&&st.editing?'<span class="star">대표</span>':''}
+  return `<div class="gtile" data-act="lb" data-i="${idx}" data-pid="${p.id}" ${w}>
+    <img src="${p.data}" alt="" loading="lazy" draggable="false" ${w}/>
+    ${st.editing&&idx<6?`<span class="star">대표 ${idx+1}</span>`:''}
     ${isDup?'<span class="dup">중복</span>':''}
     ${st.editing?`<div class="ed" data-stop>
-      <button class="cv" title="과정 목록에 보일 대표사진으로" data-act="cover" data-id="${p.id}">★ 대표</button>
       <span style="flex:1"></span>
-      <button title="앞으로" data-act="p-move" data-id="${p.id}" data-d="-1">◀</button>
-      <button title="뒤로" data-act="p-move" data-id="${p.id}" data-d="1">▶</button>
       <button class="del" title="삭제" data-act="del-photo" data-id="${p.id}">🗑</button>
     </div>`:''}
   </div>`;
@@ -1047,13 +1100,7 @@ function bindDrop(){
     window.onmouseup=()=>{ setTimeout(()=>{moved=false;},0); sx=null; };
     gs.addEventListener("click",e=>{ if(moved){ e.stopPropagation(); e.preventDefault(); } },true);
   }
-  if(gs && gs.classList.contains("grid")){
-    let dragId=null;
-    gs.ondragstart=e=>{ const t=e.target.closest(".gtile"); if(!t) return; dragId=t.dataset.pid; t.classList.add("dragging"); e.dataTransfer.effectAllowed="move"; e.dataTransfer.setData("text/plain",dragId); };
-    gs.ondragend=e=>{ gs.querySelectorAll(".dragging,.dropon").forEach(x=>x.classList.remove("dragging","dropon")); };
-    gs.ondragover=e=>{ if(!dragId) return; e.preventDefault(); e.stopPropagation(); gs.querySelectorAll(".dropon").forEach(x=>x.classList.remove("dropon")); e.target.closest(".gtile")?.classList.add("dropon"); };
-    gs.ondrop=e=>{ if(!dragId) return; e.preventDefault(); e.stopPropagation(); const t=e.target.closest(".gtile"); dropPhoto(dragId,t?t.dataset.pid:null); dragId=null; };
-  }
+  if(gs && gs.classList.contains("grid")) bindPhotoDrag(gs);
   const fi=document.getElementById("up-file");
   if(fi) fi.onchange=()=>{uploadFiles(fi.files);fi.value="";};
 }
@@ -1185,7 +1232,7 @@ async function printCurr(){
   const ss=sessOf(c), unit=c.unit||"회차";
   const cols = (ss.length>4 && !wideRows(ss))?2:1;
   const rowsHTML = list => list.map((s,i)=>`<div class="sc"><span class="n">${i+1}</span><div><b>${esc(s.title)}</b>${s.desc?`<i>/</i><span>${esc(s.desc)}</span>`:''}</div></div>`).join("");
-  const ph=[...st.photos].sort((a,b)=>(b.id===c.coverPhotoId)-(a.id===c.coverPhotoId)).slice(0,6);
+  const ph=st.photos.slice(0,6);   // 갤러리 앞 6장 = 대표 사진
   const pbox=(text,label)=>{
     const B=infoBlocks(text,x=>x); if(!B.length) return "";
     return `<div class="inf ${B.length>=3?'cols':''}"><span class="lg">${esc(label)}</span>${B.map(x=>`<div class="blk">${x.rows.join("").replace(/class="ln h"/g,'class="h"').replace(/class="ln "/g,'')}</div>`).join("")}</div>`;
@@ -1280,7 +1327,6 @@ document.addEventListener("click",async e=>{
       history.replaceState(null,"",h); st.sid=v; render(); const g=document.querySelector(".gstrip"); if(g) g.scrollLeft=0; break; }
     case "lb": if(e.target.closest(".ed")) return; openLB(+el.dataset.i); break;
     case "del-dups": delDups(); break;
-    case "p-move": e.stopPropagation(); movePhoto(el.dataset.id,+el.dataset.d); break;
     case "gs-move": { const g=document.getElementById("gstrip"); if(g) g.scrollBy({left:(+el.dataset.d)*g.clientWidth*0.8,behavior:"smooth"}); break; }
     case "slideshow": openLB(0); break;
     case "print": printCurr(); break;
