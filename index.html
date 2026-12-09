@@ -378,6 +378,7 @@ db.collection(COL_C).onSnapshot(snap=>{
     else if(!meta.v2) addMaster();
     else if(!meta.v3) applyMenu();
     else if(!meta.v4) removeOld();
+    else if(!meta.v5) diplomaFix();
   }
   st.ready = true; render();
 },err=>{console.error(err);$app.innerHTML='<div class="loading">데이터를 불러오지 못했어요.<br><small>'+esc(err.message)+'</small></div>';});
@@ -416,7 +417,8 @@ const MENU = {
     {id:"brewing", name:"브루잉", category:"레벨 과정", icon:"🫖", unit:"레벨", summary:"LV.1 · LV.2", sessions:LV(2)},
     {id:"sensory", name:"센서리", category:"레벨 과정", icon:"👃", unit:"레벨", summary:"LV.1 · LV.2", sessions:LV(2)},
     {id:"roasting", name:"로스팅", category:"레벨 과정", icon:"🔥", unit:"레벨", summary:"LV.1 · LV.2", sessions:LV(2)},
-    {id:"barista-diploma", name:"바리스타 디플로마", category:"디플로마", icon:"🎓"},
+    {id:"barista-euca", name:"EUCA 디플로마", category:"디플로마", icon:"🎓"},
+    {id:"barista-sca", name:"SCA 디플로마", category:"디플로마", icon:"🎓"},
   ],
 };
 // 요청으로 정리한 과정 (사진 포함 삭제) — 한 번만 실행
@@ -431,6 +433,26 @@ async function removeOld(){
       await db.collection(COL_C).doc(id).delete();
     }
     await db.collection(COL_C).doc("_meta").update({v4:true});
+  }catch(e){console.error(e);}
+}
+// 바리스타 디플로마 → EUCA 디플로마 · SCA 디플로마 (한 번만 실행)
+let fixingDiploma=false;
+async function diplomaFix(){
+  if(fixingDiploma) return; fixingDiploma=true;
+  try{
+    const ph = await db.collection(COL_P).where("curriculumId","==","barista-diploma").get();
+    const b=db.batch();
+    ph.docs.forEach(x=>b.delete(x.ref));
+    b.delete(db.collection(COL_C).doc("barista-diploma"));
+    const old=st.list.find(c=>c.id==="barista-diploma");
+    const o = old ? (old.order??20) : 20;
+    for(const [id,name,add] of [["barista-euca","EUCA 디플로마",0],["barista-sca","SCA 디플로마",0.5]]){
+      const ref=db.collection(COL_C).doc(id);
+      if(st.list.some(c=>c.id===id)) b.update(ref,{name,group:"바리스타",category:"디플로마",order:o+add,updatedTs:Date.now()});
+      else b.set(ref,{name,group:"바리스타",category:"디플로마",order:o+add,unit:"회차",icon:"🎓",summary:"",career:"",sessions:[],extras:[],photoCount:0,cover:null,coverPhotoId:null,updatedTs:Date.now()});
+    }
+    b.update(db.collection(COL_C).doc("_meta"),{v5:true});
+    await b.commit();
   }catch(e){console.error(e);}
 }
 let applyingMenu=false;
