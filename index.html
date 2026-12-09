@@ -170,6 +170,9 @@ img{display:block}
 .gstrip::-webkit-scrollbar{height:6px}.gstrip::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:3px}
 .gstrip.grid{flex-wrap:wrap;overflow-x:hidden;overflow-y:auto;align-content:flex-start;scroll-snap-type:none}
 .gstrip.grid .gtile{height:170px}
+.gtile.dragging{opacity:.35}
+.gtile.dropon{outline:3px solid var(--gold2);outline-offset:2px}
+.gstrip.grid .gtile{cursor:grab}
 .gtile .dup{position:absolute;left:8px;top:8px;background:#c0392b;color:#fff;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px}
 .gnav{position:absolute;top:calc(50% + 28px);transform:translateY(-50%);width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.9);color:var(--navy);font-size:28px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:2}
 .gnav.p{left:10px}.gnav.n{right:10px}
@@ -715,7 +718,7 @@ function watchPhotos(cid){
   if(st.unsubP) st.unsubP();
   st.photos=[]; st.photosFor=cid; st.photosLoaded=false;
   st.unsubP = db.collection(COL_P).where("curriculumId","==",cid).onSnapshot(snap=>{
-    st.photos = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.ts||0)-(b.ts||0));
+    st.photos = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.ord??a.ts??0)-(b.ord??b.ts??0));
     st.photosLoaded=true;
     if(st.cid===cid){ render(); if(st.lb) renderLB(); }
   },err=>{console.error(err);toast("사진을 불러오지 못했어요");});
@@ -916,6 +919,21 @@ function infoHTML(text,label){
   return `<div class="info ${B.length>=3?'cols':''}"><span class="lg">${esc(label)}</span><div class="ib">${B.map(x=>`<div class="blk">${x.rows.join("")}</div>`).join("")}</div></div>`;
 }
 
+/* 사진 순서 바꾸기: 지금 순서대로 ord(0,1,2…)를 다시 매김 */
+async function reorderPhotos(ids){
+  const b=db.batch(); ids.forEach((id,i)=>b.update(db.collection(COL_P).doc(id),{ord:i})); await b.commit();
+}
+async function movePhoto(id,d){
+  const ids=viewList().map(p=>p.id), i=ids.indexOf(id), j=i+d;
+  if(i<0||j<0||j>=ids.length) return;
+  [ids[i],ids[j]]=[ids[j],ids[i]]; await reorderPhotos(ids);
+}
+async function dropPhoto(dragId,targetId){
+  if(!dragId||dragId===targetId) return;
+  const ids=viewList().map(p=>p.id).filter(x=>x!==dragId), t=ids.indexOf(targetId);
+  ids.splice(t<0?ids.length:t,0,dragId); await reorderPhotos(ids);
+}
+
 /* 같은 사진(내용이 똑같은 파일)이 두 번 이상 올라간 것 찾기 */
 const photoKey = p => (p.data||"").length+":"+(p.data||"").slice(800,1100)+":"+(p.data||"").slice(-300);
 function findDups(L){
@@ -962,13 +980,15 @@ function galleryHTML(c){
 function gtileHTML(p,c,idx,isDup){
   const isCover=c.coverPhotoId===p.id;
   const w = p.width&&p.height ? `style="aspect-ratio:${p.width}/${p.height}"` : "";
-  return `<div class="gtile" data-act="lb" data-i="${idx}" ${w}>
+  return `<div class="gtile" data-act="lb" data-i="${idx}" data-pid="${p.id}" ${st.editing?'draggable="true"':''} ${w}>
     <img src="${p.data}" alt="" loading="lazy" ${w}/>
     ${isCover&&st.editing?'<span class="star">대표</span>':''}
     ${isDup?'<span class="dup">중복</span>':''}
     ${st.editing?`<div class="ed" data-stop>
-      <button class="cv" title="과정 목록에 보일 대표사진으로" data-act="cover" data-id="${p.id}">★ 대표사진</button>
+      <button class="cv" title="과정 목록에 보일 대표사진으로" data-act="cover" data-id="${p.id}">★ 대표</button>
       <span style="flex:1"></span>
+      <button title="앞으로" data-act="p-move" data-id="${p.id}" data-d="-1">◀</button>
+      <button title="뒤로" data-act="p-move" data-id="${p.id}" data-d="1">▶</button>
       <button class="del" title="삭제" data-act="del-photo" data-id="${p.id}">🗑</button>
     </div>`:''}
   </div>`;
@@ -1013,9 +1033,9 @@ async function delPhoto(pid){
 function bindDrop(){
   const gp=document.getElementById("galpanel");
   if(gp && st.editing){
-    gp.ondragover=e=>{e.preventDefault();gp.classList.add("drag");};
+    gp.ondragover=e=>{e.preventDefault();if([...(e.dataTransfer.types||[])].includes("Files")) gp.classList.add("drag");};
     gp.ondragleave=e=>{if(!gp.contains(e.relatedTarget))gp.classList.remove("drag");};
-    gp.ondrop=e=>{e.preventDefault();gp.classList.remove("drag");uploadFiles(e.dataTransfer.files);};
+    gp.ondrop=e=>{e.preventDefault();gp.classList.remove("drag");if(e.dataTransfer.files&&e.dataTransfer.files.length) uploadFiles(e.dataTransfer.files);};
   }
   const gs=document.getElementById("gstrip");
   if(gs && !gs.classList.contains("grid")){
@@ -1026,6 +1046,13 @@ function bindDrop(){
     window.onmousemove=e=>{ if(sx===null) return; const dx=e.clientX-sx; if(Math.abs(dx)>5){ moved=true; gs.scrollLeft=sl-dx; } };
     window.onmouseup=()=>{ setTimeout(()=>{moved=false;},0); sx=null; };
     gs.addEventListener("click",e=>{ if(moved){ e.stopPropagation(); e.preventDefault(); } },true);
+  }
+  if(gs && gs.classList.contains("grid")){
+    let dragId=null;
+    gs.ondragstart=e=>{ const t=e.target.closest(".gtile"); if(!t) return; dragId=t.dataset.pid; t.classList.add("dragging"); e.dataTransfer.effectAllowed="move"; e.dataTransfer.setData("text/plain",dragId); };
+    gs.ondragend=e=>{ gs.querySelectorAll(".dragging,.dropon").forEach(x=>x.classList.remove("dragging","dropon")); };
+    gs.ondragover=e=>{ if(!dragId) return; e.preventDefault(); e.stopPropagation(); gs.querySelectorAll(".dropon").forEach(x=>x.classList.remove("dropon")); e.target.closest(".gtile")?.classList.add("dropon"); };
+    gs.ondrop=e=>{ if(!dragId) return; e.preventDefault(); e.stopPropagation(); const t=e.target.closest(".gtile"); dropPhoto(dragId,t?t.dataset.pid:null); dragId=null; };
   }
   const fi=document.getElementById("up-file");
   if(fi) fi.onchange=()=>{uploadFiles(fi.files);fi.value="";};
@@ -1253,6 +1280,7 @@ document.addEventListener("click",async e=>{
       history.replaceState(null,"",h); st.sid=v; render(); const g=document.querySelector(".gstrip"); if(g) g.scrollLeft=0; break; }
     case "lb": if(e.target.closest(".ed")) return; openLB(+el.dataset.i); break;
     case "del-dups": delDups(); break;
+    case "p-move": e.stopPropagation(); movePhoto(el.dataset.id,+el.dataset.d); break;
     case "gs-move": { const g=document.getElementById("gstrip"); if(g) g.scrollBy({left:(+el.dataset.d)*g.clientWidth*0.8,behavior:"smooth"}); break; }
     case "slideshow": openLB(0); break;
     case "print": printCurr(); break;
