@@ -70,20 +70,20 @@ img{display:block}
 .chip{flex:none;height:40px;padding:0 18px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:15px;font-weight:600;color:var(--ink2)}
 .chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 .chip .n{font-weight:500;opacity:.55;margin-left:4px;font-size:13px}
-.grid-c{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
-.ccard{background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;cursor:pointer;display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s}
+.grid-c{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px}
+.ccard{background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;cursor:pointer;display:flex;align-items:stretch;transition:transform .15s,box-shadow .15s;min-height:118px}
 .ccard:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
-.ccard .cv{aspect-ratio:4/3;background:var(--cream);position:relative;overflow:hidden}
+.ccard .cv{width:118px;flex:none;background:var(--cream);position:relative;overflow:hidden}
 .ccard .cv img{width:100%;height:100%;object-fit:cover}
-.ccard .cv .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:52px;opacity:.5}
-.ccard .cv .cnt{position:absolute;right:10px;bottom:10px;background:rgba(30,34,53,.75);color:#fff;font-size:12px;font-weight:600;padding:4px 9px;border-radius:999px}
-.ccard .bd{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
+.ccard .cv .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:40px;opacity:.6}
+.ccard .cv .cnt{position:absolute;left:6px;bottom:6px;background:rgba(30,34,53,.75);color:#fff;font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px}
+.ccard .bd{padding:14px 16px;display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
 .ccard .no{font-family:var(--serif);color:var(--gold);font-size:13px;letter-spacing:.12em}
-.ccard h3{font-size:19px;font-weight:700;color:var(--navy);letter-spacing:-.01em;line-height:1.35}
-.ccard .sm{font-size:14px;color:var(--mute);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.ccard .meta{margin-top:auto;padding-top:10px;font-size:13px;color:var(--ink2);font-weight:600;border-top:1px dashed var(--line)}
-.ccard .ord{display:flex;gap:6px;padding:0 18px 14px}
-.addcard{border:2px dashed var(--tan);border-radius:var(--r);min-height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--gold);font-weight:600;font-size:15px}
+.ccard h3{font-size:18px;font-weight:700;color:var(--navy);letter-spacing:-.01em;line-height:1.35}
+.ccard .sm{font-size:13.5px;color:var(--mute);line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ccard .meta{margin-top:auto;padding-top:4px;font-size:12.5px;color:var(--gold);font-weight:700}
+.ccard .ord{display:flex;gap:6px;margin-top:8px}
+.addcard{border:2px dashed var(--tan);border-radius:var(--r);min-height:118px;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--gold);font-weight:700;font-size:15px}
 .addcard b{font-size:34px;font-weight:300}
 .blank{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:50px 20px;text-align:center;color:var(--mute)}
 .blank b{display:block;font-size:40px;margin-bottom:10px}
@@ -209,9 +209,9 @@ img{display:block}
   .chead .kr{text-align:left;align-items:flex-start}
 }
 @media (max-width:640px){
-  .grid-c{grid-template-columns:1fr 1fr;gap:10px}
-  .ccard h3{font-size:16px}.ccard .sm{display:none}.ccard .bd{padding:12px}
-  .addcard{min-height:180px}
+  .grid-c{grid-template-columns:1fr;gap:10px}
+  .ccard{min-height:96px}.ccard .cv{width:92px}.ccard h3{font-size:16px}.ccard .bd{padding:11px 13px}
+  .addcard{min-height:80px}
   .hhero .kr,.chead .kr{text-align:left;align-items:flex-start}
   .cur-in{padding:18px 16px 24px}
   .sgrid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));padding:24px 12px 14px}
@@ -375,6 +375,7 @@ db.collection(COL_C).onSnapshot(snap=>{
   if(!snap.metadata.fromCache){
     if(!meta) seed();
     else if(!meta.v2) addMaster();
+    else if(!meta.v3) applyMenu();
   }
   st.ready = true; render();
 },err=>{console.error(err);$app.innerHTML='<div class="loading">데이터를 불러오지 못했어요.<br><small>'+esc(err.message)+'</small></div>';});
@@ -383,6 +384,55 @@ async function seed(){
   const b = db.batch();
   SEED.forEach(({id,...c},i)=>b.set(db.collection(COL_C).doc(id),{...c,order:i,photoCount:0,cover:null,coverPhotoId:null,updatedTs:Date.now()},{merge:true}));
   b.set(db.collection(COL_C).doc("_meta"),{seeded:true,v2:true,ts:Date.now()});
+  await b.commit().catch(e=>console.error(e));
+}
+
+
+/* ───────── 과정 메뉴 (그룹별 순서) — 한 번만 적용 ───────── */
+const LV = (n)=>Array.from({length:n},(_,i)=>({id:"lv"+(i+1),title:"LV."+(i+1),desc:""}));
+const MENU = {
+  "베이킹":[
+    {id:"pastry-cert", name:"제과기능사", category:"국가자격증", icon:"🍰"},
+    {id:"bread-cert", name:"제빵기능사", category:"국가자격증", icon:"🍞"},
+    {id:"vegan-bakery", name:"채식베이커리", category:"베이킹 클래스", icon:"🌿"},
+    {id:"sourdough", name:"천연발효빵", category:"베이킹 클래스", icon:"🌾"},
+    {id:"dessert-home", name:"디저트 홈베이킹 입문 실전반", category:"베이킹 클래스", icon:"🧁"},
+    {id:"trendy-savory", name:"트렌디 조리빵 마스터 클래스", category:"마스터 클래스", icon:"🥪"},
+    {id:"pet-bakery", name:"펫베이커리 마스터 클래스", category:"마스터 클래스", icon:"🐾"},
+    {id:"macaron", name:"마카롱 마스터", category:"마스터 과정", icon:"🍬"},
+    {id:"boulanger", name:"블랑제 마스터", category:"마스터 과정", icon:"🥖"},
+    {id:"chocolate", name:"초콜렛 마스터", category:"마스터 과정", icon:"🍫"},
+    {id:"baked-goods", name:"구움과자 마스터", category:"마스터 과정", icon:"🍪"},
+    {id:"tart", name:"타르트 마스터", category:"마스터 과정", icon:"🥧"},
+    {id:"wagashi-basic", name:"화과자 입문반", category:"화과자", icon:"🍡"},
+    {id:"wagashi-mid", name:"화과자 중급반", category:"화과자", icon:"🍡"},
+    {id:"baking-diploma", name:"베이킹디플로마", category:"디플로마", icon:"🎓"},
+  ],
+  "바리스타":[
+    {id:"barista-skill", name:"바리스타스킬", category:"레벨 과정", icon:"☕", unit:"레벨", summary:"LV.1 · LV.2 · LV.3", sessions:LV(3)},
+    {id:"latte-art", name:"라떼아트", category:"레벨 과정", icon:"🎨", unit:"레벨", summary:"LV.1 · LV.2", sessions:LV(2)},
+    {id:"brewing", name:"브루잉", category:"레벨 과정", icon:"🫖", unit:"레벨", summary:"LV.1 · LV.2", sessions:LV(2)},
+    {id:"sensory", name:"센서리", category:"레벨 과정", icon:"👃", unit:"레벨", summary:"LV.1 · LV.2", sessions:LV(2)},
+    {id:"roasting", name:"로스팅", category:"레벨 과정", icon:"🔥", unit:"레벨", summary:"LV.1 · LV.2", sessions:LV(2)},
+    {id:"barista-diploma", name:"바리스타 디플로마", category:"디플로마", icon:"🎓"},
+  ],
+};
+let applyingMenu=false;
+async function applyMenu(){
+  if(applyingMenu) return; applyingMenu=true;
+  const b=db.batch(), have=new Map(st.list.map(c=>[c.id,c])), listed=new Set();
+  let k=0;
+  for(const [group,arr] of Object.entries(MENU)){
+    for(const m of arr){
+      listed.add(m.id);
+      const ref=db.collection(COL_C).doc(m.id), base={name:m.name,group,category:m.category,order:k++,updatedTs:Date.now()};
+      if(have.has(m.id)) b.update(ref,base);   // 기존 과정: 이름·그룹·순서만 정리 (수업 구성·사진 유지)
+      else b.set(ref,{...base,unit:m.unit||"회차",icon:m.icon,summary:m.summary||"",career:"",sessions:m.sessions||[],extras:[],photoCount:0,cover:null,coverPhotoId:null});
+    }
+  }
+  // 목록에 없는 기존 과정은 지우지 않고 각 그룹 맨 뒤로
+  st.list.filter(c=>!listed.has(c.id)).forEach(c=>b.update(db.collection(COL_C).doc(c.id),{order:k++}));
+  b.update(db.collection(COL_C).doc("_meta"),{v2:true,v3:true});
   await b.commit().catch(e=>console.error(e));
 }
 
@@ -487,7 +537,7 @@ function visibleItems(){
 function homeHTML(){
   const inG = st.list.filter(c=>groupOf(c)===st.grp);
   const cats = ["전체",...[...new Set(inG.map(c=>c.category||"기타"))]];
-  if(!cats.includes(st.cat)) st.cat="전체";
+  st.cat="전체";
   const items = visibleItems();
   return `<div class="wrap">
     <div class="hhero">
@@ -497,7 +547,7 @@ function homeHTML(){
     </div>
     <div class="grps">${GROUPS.map(g=>`<button class="grp ${st.grp===g.k?'on':''}" data-act="grp" data-v="${g.k}">
       <span class="gi">${g.i}</span><span><span class="ge">${g.e}</span><b>${g.k}</b></span><span class="gn">${st.list.filter(c=>groupOf(c)===g.k).length}개 과정</span></button>`).join("")}</div>
-    ${cats.length>2?`<div class="chips">${cats.map(k=>{
+    ${false?`<div class="chips">${cats.map(k=>{
       const n = k==="전체"?inG.length:inG.filter(c=>(c.category||"기타")===k).length;
       return `<button class="chip ${st.cat===k?'on':''}" data-act="cat" data-v="${esc(k)}">${esc(k)}<span class="n">${n}</span></button>`;}).join("")}</div>`:''}
     <div class="grid-c">
@@ -513,15 +563,15 @@ function cardHTML(c,i,len){
     <div class="cv">${c.cover?`<img src="${c.cover}" alt="" loading="lazy"/>`:`<div class="ph">${esc(c.icon||"🥖")}</div>`}
       ${p?`<span class="cnt">📷 ${p}</span>`:''}</div>
     <div class="bd">
-      <span class="no">CURRICULUM ${pad(i+1)} · ${esc(c.category||"")}</span>
+      <span class="no">${pad(i+1)} · ${esc(c.category||"")}</span>
       <h3>${esc(c.name)}</h3>
       <div class="sm">${esc(c.summary||"")}</div>
       <div class="meta">${n?`총 ${n}${esc(c.unit||"회차")}`:'구성 준비 중'}${p?` · 작품 ${p}장`:''}</div>
+      ${st.editing?`<div class="ord">
+        <button class="pill sm" data-act="move" data-id="${esc(c.id)}" data-d="-1" ${i===0?'disabled':''}>▲ 위로</button>
+        <button class="pill sm" data-act="move" data-id="${esc(c.id)}" data-d="1" ${i===len-1?'disabled':''}>▼ 아래로</button>
+      </div>`:''}
     </div>
-    ${st.editing?`<div class="ord">
-      <button class="pill sm" data-act="move" data-id="${esc(c.id)}" data-d="-1" ${i===0?'disabled':''}>◀ 앞으로</button>
-      <button class="pill sm" data-act="move" data-id="${esc(c.id)}" data-d="1" ${i===len-1?'disabled':''}>뒤로 ▶</button>
-    </div>`:''}
   </div>`;
 }
 
