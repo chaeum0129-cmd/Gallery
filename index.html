@@ -168,7 +168,15 @@ img{display:block}
 .ghead select{height:34px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:var(--navy2);color:#fff;padding:0 12px;font-size:13px;max-width:200px}
 .gstrip{flex:1;min-height:0;display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:14px 20px 16px;scroll-snap-type:x proximity;scroll-padding-inline:20px;-webkit-overflow-scrolling:touch}
 .gstrip::-webkit-scrollbar{height:6px}.gstrip::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:3px}
+.gstrip.grid{flex-wrap:wrap;overflow-x:hidden;overflow-y:auto;align-content:flex-start;scroll-snap-type:none}
+.gstrip.grid .gtile{height:170px}
+.gtile .dup{position:absolute;left:8px;top:8px;background:#c0392b;color:#fff;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px}
+.gnav{position:absolute;top:calc(50% + 28px);transform:translateY(-50%);width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.9);color:var(--navy);font-size:28px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:2}
+.gnav.p{left:10px}.gnav.n{right:10px}
+.gal-panel:not(.open) .gnav{display:none}
+@media (hover:none){.gnav{display:none}}
 .gtile{position:relative;flex:none;height:100%;border-radius:10px;overflow:hidden;background:var(--navy2);cursor:zoom-in;scroll-snap-align:start}
+.gstrip:not(.grid) .gtile img{-webkit-user-drag:none;user-select:none}
 .gtile img{height:100%;width:auto;max-width:none;object-fit:cover}
 .gtile .bd{position:absolute;left:8px;top:8px;background:rgba(30,34,53,.78);color:var(--gold2);font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gtile .star{position:absolute;right:8px;top:8px;background:var(--gold);color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px}
@@ -908,18 +916,39 @@ function infoHTML(text,label){
   return `<div class="info ${B.length>=3?'cols':''}"><span class="lg">${esc(label)}</span><div class="ib">${B.map(x=>`<div class="blk">${x.rows.join("")}</div>`).join("")}</div></div>`;
 }
 
+/* 같은 사진(내용이 똑같은 파일)이 두 번 이상 올라간 것 찾기 */
+const photoKey = p => (p.data||"").length+":"+(p.data||"").slice(800,1100)+":"+(p.data||"").slice(-300);
+function findDups(L){
+  const first=new Map(), dup=new Map();
+  L.forEach(p=>{ const k=photoKey(p); if(first.has(k)) dup.set(p.id,first.get(k)); else first.set(k,p.id); });
+  return dup;   // 중복 사진 id → 원본 id
+}
+async function delDups(){
+  const c=cur(); if(!c) return;
+  const dup=findDups(viewList()); if(!dup.size) return;
+  if(!confirm(`똑같은 사진 ${dup.size}장을 지울까요?\n(처음 올린 사진 1장씩은 남겨요)`)) return;
+  const ids=[...dup.keys()];
+  for(let i=0;i<ids.length;i+=400){ const b=db.batch(); ids.slice(i,i+400).forEach(id=>b.delete(db.collection(COL_P).doc(id))); await b.commit(); }
+  const upd={photoCount:FV.increment(-ids.length)};
+  if(dup.has(c.coverPhotoId)) upd.coverPhotoId=dup.get(c.coverPhotoId);
+  await db.collection(COL_C).doc(c.id).update(upd);
+  toast(`중복 사진 ${ids.length}장을 지웠어요`);
+}
+
 function galleryHTML(c){
-  const L=viewList(), u=st.uploading;
+  const L=viewList(), u=st.uploading, dups=st.editing?findDups(L):new Map();
   let strip;
   if(!st.photosLoaded) strip=`<div class="gempty"><div class="spin"></div></div>`;
   else if(!L.length) strip=`<div class="gempty"><b>📷</b>이 과정에서 배우는 작품 사진이 아직 없어요${st.editing?'<br>위 [＋ 사진 추가]로 올려주세요':''}</div>`;
-  else strip=`<div class="gstrip">${L.map((p,i)=>gtileHTML(p,c,i)).join("")}</div>`;
+  else strip=`<div class="gstrip ${st.editing?'grid':''}" id="gstrip">${L.map((p,i)=>gtileHTML(p,c,i,dups.has(p.id))).join("")}</div>
+    ${st.editing?'':`<button class="gnav p" data-act="gs-move" data-d="-1" title="이전">‹</button><button class="gnav n" data-act="gs-move" data-d="1" title="다음">›</button>`}`;
   return `<div class="gal-panel ${st.galOpen?'open':''}" id="galpanel" style="height:${st._galH||'var(--gbar,64px)'}">
     <div class="ghead" data-act="gal-toggle">
       <span class="gl">GALLERY</span>
       <span class="gt">이 과정에서 배우는 작품</span>
       <span class="gc">${L.length}장</span>
       <div class="sp"></div>
+      ${dups.size?`<button class="gbtn" style="background:#c0392b;border-color:#c0392b" data-act="del-dups">중복 ${dups.size}장 지우기</button>`:''}
       ${st.editing?`<button class="gbtn gold" data-act="pick" ${u?'disabled':''}>${u?`올리는 중 ${u.done}/${u.total}`:'＋ 사진 추가'}</button>
         <input type="file" id="up-file" accept="image/*" multiple hidden/>`:''}
       ${L.length&&st.galOpen?`<button class="gbtn gold" data-act="slideshow">⛶ 크게 보기</button>`:''}
@@ -930,12 +959,13 @@ function galleryHTML(c){
   </div>`;
 }
 
-function gtileHTML(p,c,idx){
+function gtileHTML(p,c,idx,isDup){
   const isCover=c.coverPhotoId===p.id;
   const w = p.width&&p.height ? `style="aspect-ratio:${p.width}/${p.height}"` : "";
   return `<div class="gtile" data-act="lb" data-i="${idx}" ${w}>
     <img src="${p.data}" alt="" loading="lazy" ${w}/>
     ${isCover&&st.editing?'<span class="star">대표</span>':''}
+    ${isDup?'<span class="dup">중복</span>':''}
     ${st.editing?`<div class="ed" data-stop>
       <button class="cv" title="과정 목록에 보일 대표사진으로" data-act="cover" data-id="${p.id}">★ 대표사진</button>
       <span style="flex:1"></span>
@@ -986,6 +1016,16 @@ function bindDrop(){
     gp.ondragover=e=>{e.preventDefault();gp.classList.add("drag");};
     gp.ondragleave=e=>{if(!gp.contains(e.relatedTarget))gp.classList.remove("drag");};
     gp.ondrop=e=>{e.preventDefault();gp.classList.remove("drag");uploadFiles(e.dataTransfer.files);};
+  }
+  const gs=document.getElementById("gstrip");
+  if(gs && !gs.classList.contains("grid")){
+    gs.onwheel=e=>{ if(Math.abs(e.deltaY)>Math.abs(e.deltaX) && gs.scrollWidth>gs.clientWidth){ e.preventDefault(); gs.scrollLeft+=e.deltaY; } };
+    // 마우스로 끌어서 넘기기
+    let sx=null, sl=0, moved=false;
+    gs.onmousedown=e=>{ if(e.button!==0) return; sx=e.clientX; sl=gs.scrollLeft; moved=false; };
+    window.onmousemove=e=>{ if(sx===null) return; const dx=e.clientX-sx; if(Math.abs(dx)>5){ moved=true; gs.scrollLeft=sl-dx; } };
+    window.onmouseup=()=>{ setTimeout(()=>{moved=false;},0); sx=null; };
+    gs.addEventListener("click",e=>{ if(moved){ e.stopPropagation(); e.preventDefault(); } },true);
   }
   const fi=document.getElementById("up-file");
   if(fi) fi.onchange=()=>{uploadFiles(fi.files);fi.value="";};
@@ -1212,6 +1252,8 @@ document.addEventListener("click",async e=>{
       if(el.classList.contains("scard")) st.galOpen = v!=="all"; const h="#/c/"+encodeURIComponent(st.cid)+(v==="all"?"":"/s/"+v);
       history.replaceState(null,"",h); st.sid=v; render(); const g=document.querySelector(".gstrip"); if(g) g.scrollLeft=0; break; }
     case "lb": if(e.target.closest(".ed")) return; openLB(+el.dataset.i); break;
+    case "del-dups": delDups(); break;
+    case "gs-move": { const g=document.getElementById("gstrip"); if(g) g.scrollBy({left:(+el.dataset.d)*g.clientWidth*0.8,behavior:"smooth"}); break; }
     case "slideshow": openLB(0); break;
     case "print": printCurr(); break;
     case "lb-prev": stepLB(-1); break;
