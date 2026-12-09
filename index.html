@@ -376,13 +376,7 @@ db.collection(COL_C).onSnapshot(snap=>{
   st.list = docs.filter(d=>d.id!=="_meta").sort((a,b)=>(a.order??999)-(b.order??999));
   if(!snap.metadata.fromCache){
     if(!meta) seed();
-    else if(!meta.v2) addMaster();
-    else if(!meta.v3) applyMenu();
-    else if(!meta.v4) removeOld();
-    else if(!meta.v5) diplomaFix();
-    else if(!meta.v6) removeKbca();
-    else if(!meta.v7) applyContent();
-    else if(!meta.v8) addCakeMaster();
+    else syncData(meta);
   }
   st.ready = true; render();
 },err=>{console.error(err);$app.innerHTML='<div class="loading">데이터를 불러오지 못했어요.<br><small>'+esc(err.message)+'</small></div>';});
@@ -438,7 +432,7 @@ async function removeOld(){
       await db.collection(COL_C).doc(id).delete();
     }
     await db.collection(COL_C).doc("_meta").update({v4:true});
-  }catch(e){console.error(e);}
+  }catch(e){console.error(e);throw e;}
 }
 // 바리스타 디플로마 → EUCA 디플로마 · SCA 디플로마 (한 번만 실행)
 let fixingDiploma=false;
@@ -458,7 +452,7 @@ async function diplomaFix(){
     }
     b.update(db.collection(COL_C).doc("_meta"),{v5:true});
     await b.commit();
-  }catch(e){console.error(e);}
+  }catch(e){console.error(e);throw e;}
 }
 // 바리스타 자격증(한국바리스타자격검정협회) 삭제 (한 번만 실행)
 let removingKbca=false;
@@ -471,7 +465,7 @@ async function removeKbca(){
     b.delete(db.collection(COL_C).doc("barista-kbca"));
     b.update(db.collection(COL_C).doc("_meta"),{v6:true});
     await b.commit();
-  }catch(e){console.error(e);}
+  }catch(e){console.error(e);throw e;}
 }
 /* ───────── 기존 커리큘럼 자료로 채운 과정 내용 (한 번만 적용) ───────── */
 const S2 = (arr)=>arr.map((x,i)=>({id:"c"+(i+1),title:Array.isArray(x)?x[0]:x,desc:Array.isArray(x)?(x[1]||""):""}));
@@ -562,7 +556,7 @@ async function addCakeMaster(){
     }
     b.update(db.collection(COL_C).doc("_meta"),{v8:true});
     await b.commit();
-  }catch(e){console.error(e);}
+  }catch(e){console.error(e);throw e;}
 }
 let applyingContent=false;
 async function applyContent(){
@@ -575,9 +569,31 @@ async function applyContent(){
     }
     b.update(db.collection(COL_C).doc("_meta"),{v7:true});
     await b.commit();
-  }catch(e){console.error(e);}
+  }catch(e){console.error(e);throw e;}
 }
 
+/* 데이터 정리 단계를 순서대로 — 한 단계가 실패해도 다음 단계는 계속, 오류는 화면에 표시 */
+let syncing=false;
+async function syncData(meta){
+  if(syncing) return; syncing=true;
+  const steps=[["v2",addMaster],["v3",applyMenu],["v4",removeOld],["v5",diplomaFix],["v6",removeKbca],["v7",applyContent],["v8",addCakeMaster]];
+  const fails=[];
+  for(const [k,fn] of steps){
+    if(meta[k]) continue;
+    try{ await fn(); await new Promise(r=>setTimeout(r,300)); }
+    catch(e){ fails.push(k+": "+(e.code||e.message)); }
+  }
+  // 수업 구성이 비어 있는 과정은 커리큘럼 자료 내용으로 채우기 (안전장치)
+  try{
+    const b=db.batch(); let n=0;
+    for(const [id,c] of Object.entries(CONTENT)){
+      const cur=st.list.find(x=>x.id===id);
+      if(cur && !(cur.sessions||[]).length){ b.update(db.collection(COL_C).doc(id),{unit:c.unit,summary:c.summary,sessions:c.sessions,career:c.career||"",extras:c.extras||[],updatedTs:Date.now()}); n++; }
+    }
+    if(n) await b.commit();
+  }catch(e){ fails.push("fill: "+(e.code||e.message)); }
+  if(fails.length){ console.error(fails); toast("데이터 정리 중 오류: "+fails.join(", ")); }
+}
 let applyingMenu=false;
 async function applyMenu(){
   if(applyingMenu) return; applyingMenu=true;
@@ -594,7 +610,7 @@ async function applyMenu(){
   // 목록에 없는 기존 과정은 지우지 않고 각 그룹 맨 뒤로
   st.list.filter(c=>!listed.has(c.id)).forEach(c=>b.update(db.collection(COL_C).doc(c.id),{order:k++}));
   b.update(db.collection(COL_C).doc("_meta"),{v2:true,v3:true});
-  await b.commit().catch(e=>console.error(e));
+  await b.commit();
 }
 
 let addingMaster=false;
@@ -606,7 +622,7 @@ async function addMaster(){
     b.set(db.collection(COL_C).doc(id),{...c,order:minOrder-1,photoCount:0,cover:null,coverPhotoId:null,updatedTs:Date.now()});
   }
   b.update(db.collection(COL_C).doc("_meta"),{v2:true});
-  await b.commit().catch(e=>console.error(e));
+  await b.commit();
 }
 
 function watchPhotos(cid){
