@@ -96,17 +96,17 @@ img{display:block}
 .stitle{display:flex;align-items:center;justify-content:center;gap:12px;margin:24px 0 16px;font-size:17px;font-weight:700;color:var(--navy)}
 .stitle i{color:var(--gold);font-style:normal;font-size:12px;letter-spacing:4px}
 .stitle small{color:var(--gold);font-weight:500;font-size:14px}
-.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 12px;background:var(--cream);border-radius:18px;padding:26px 16px 18px}
-.scard{position:relative;background:var(--tan);border-radius:12px;padding:30px 10px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff;transition:transform .12s,box-shadow .12s;outline:3px solid transparent;outline-offset:2px}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:22px 12px;background:var(--cream);border-radius:18px;padding:26px 16px 18px}
+.scard{position:relative;background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px 14px 14px 16px;display:flex;flex-direction:column;gap:6px;text-align:left;min-height:84px}
 .scard:hover{transform:translateY(-2px)}
 .scard.on{background:var(--navy);outline-color:var(--gold)}
 .scard.nophoto{background:#ddd0bf}
 .scard .num{position:absolute;left:-6px;top:-14px;width:34px;height:34px;border-radius:50%;background:var(--navy);color:var(--gold2);font-family:var(--serif);font-size:18px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px var(--cream)}
 .scard.on .num{background:var(--gold);color:#fff}
-.scard .nm{position:absolute;left:34px;top:-11px;right:6px;text-align:left;font-size:13px;font-weight:700;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scard .nm{font-size:16px;font-weight:700;color:var(--navy);line-height:1.35}
 .scard .ph{width:92px;height:92px;border-radius:50%;overflow:hidden;background:rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;font-size:30px;border:3px solid rgba(255,255,255,.55)}
 .scard .ph img{width:100%;height:100%;object-fit:cover}
-.scard .ds{font-size:12.5px;line-height:1.5;color:#fff;font-weight:500;min-height:18px}
+.scard .ds{font-size:13.5px;line-height:1.55;color:var(--mute)}
 .scard .ct{font-size:11.5px;font-weight:700;background:rgba(30,34,53,.25);padding:2px 9px;border-radius:999px}
 .scard.on .ct{background:var(--gold)}
 .sempty{grid-column:1/-1;text-align:center;color:var(--mute);padding:20px;font-size:14px}
@@ -137,6 +137,7 @@ img{display:block}
 .gtile .star{position:absolute;right:8px;top:8px;background:var(--gold);color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px}
 .gtile .ed{position:absolute;left:0;right:0;bottom:0;padding:8px;display:flex;gap:6px;background:linear-gradient(transparent,rgba(0,0,0,.8))}
 .gtile .ed select{flex:1;min-width:0;height:30px;border-radius:8px;border:none;font-size:12px;padding:0 6px;background:rgba(255,255,255,.95);color:var(--ink)}
+.gtile .ed button.cv{width:auto;padding:0 10px;font-size:12px;font-weight:700}
 .gtile .ed button{flex:none;width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.95);font-size:14px;color:var(--ink)}
 .gtile .ed button.del{background:#c0392b;color:#fff}
 .gempty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:rgba(255,255,255,.5);font-size:14px;text-align:center;padding:10px}
@@ -463,11 +464,7 @@ function photosOf(sid,c){
   const ids = new Set((c.sessions||[]).map(s=>s.id));
   return sid==="_none" ? st.photos.filter(p=>!ids.has(p.sessionId)) : st.photos.filter(p=>p.sessionId===sid);
 }
-function viewList(){
-  const c=cur(); if(!c) return [];
-  if(st.sid!=="all") return photosOf(st.sid,c);
-  return [...(c.sessions||[]).flatMap(s=>photosOf(s.id,c)), ...photosOf("_none",c)];
-}
+function viewList(){ return cur() ? st.photos : []; }
 function sessLabel(c,sid){
   const ss=c.sessions||[], i=ss.findIndex(s=>s.id===sid);
   return i>=0 ? {no:pad(i+1),title:ss[i].title,desc:ss[i].desc||""} : {no:"",title:"미분류",desc:""};
@@ -480,16 +477,12 @@ function detailHTML(){
   const ss=c.sessions||[], unit=c.unit||"회차";
   if(st.sid!=="all" && st.sid!=="_none" && !ss.some(s=>s.id===st.sid)) st.sid="all";
   const total=st.photos.length;
-  const unassigned=photosOf("_none",c).length;
 
-  const cards = ss.map((s,i)=>{
-    const ph=photosOf(s.id,c), on=st.sid===s.id;
-    return `<button class="scard ${on?'on':''} ${ph.length?'':'nophoto'}" data-act="sess" data-v="${on?'all':s.id}">
-      <span class="num">${i+1}</span><span class="nm">${esc(s.title)}</span>
-      <span class="ph">${ph.length?`<img src="${ph[0].data}" alt="" loading="lazy"/>`:esc(c.icon||"🥖")}</span>
-      <span class="ds">${esc(s.desc||"")}</span>
-      ${ph.length?`<span class="ct">사진 ${ph.length}</span>`:''}
-    </button>`;}).join("");
+  const cards = ss.map((s,i)=>`<div class="scard">
+      <span class="num">${i+1}</span>
+      <span class="nm">${esc(s.title)}</span>
+      ${s.desc?`<span class="ds">${esc(s.desc)}</span>`:''}
+    </div>`).join("");
 
   return `
   <div class="cur-panel"><div class="cur-in">
@@ -505,9 +498,8 @@ function detailHTML(){
         ${st.editing?`<button class="pill sm dark" data-act="edit-c">✎ 과정 수정</button>`:''}
       </div>
     </div>
-    <div class="stitle"><i>◆◆</i>${esc(unit)}별 수업 구성<small>(누르면 작품 사진이 올라와요)</small><i>◆◆</i></div>
+    <div class="stitle"><i>◆◆</i>${esc(unit)}별 수업 구성<i>◆◆</i></div>
     <div class="sgrid">${cards||`<div class="sempty">아직 수업 구성이 없어요.${st.editing?' 위 [과정 수정]에서 추가하세요.':''}</div>`}
-      ${(unassigned&&st.editing)?`<button class="scard ${st.sid==='_none'?'on':''}" data-act="sess" data-v="${st.sid==='_none'?'all':'_none'}"><span class="num">–</span><span class="nm">미분류</span><span class="ph">📂</span><span class="ct">사진 ${unassigned}</span></button>`:''}
     </div>
     ${c.career?infoHTML(c.career):''}
   </div></div>
@@ -526,24 +518,18 @@ function infoHTML(text){
 }
 
 function galleryHTML(c){
-  const L=viewList(), u=st.uploading, ss=c.sessions||[];
-  const lab = st.sid==="all" ? null : sessLabel(c,st.sid);
-  const def = st.sid!=="all" ? st.sid : (ss[0]?.id||"_none");
-  const opts = ss.map((s,i)=>`<option value="${s.id}" ${def===s.id?'selected':''}>${pad(i+1)} ${esc(s.title)}</option>`).join("")
-    + `<option value="_none" ${def==="_none"?'selected':''}>미분류</option>`;
+  const L=viewList(), u=st.uploading;
   let strip;
   if(!st.photosLoaded) strip=`<div class="gempty"><div class="spin"></div></div>`;
-  else if(!L.length) strip=`<div class="gempty"><b>📷</b>${lab?`'${esc(lab.title)}' 작품 사진이 아직 없어요`:'아직 등록된 작품 사진이 없어요'}${st.editing?'<br>오른쪽 위 [＋ 사진 추가]로 올려주세요':''}</div>`;
+  else if(!L.length) strip=`<div class="gempty"><b>📷</b>이 과정에서 배우는 작품 사진이 아직 없어요${st.editing?'<br>위 [＋ 사진 추가]로 올려주세요':''}</div>`;
   else strip=`<div class="gstrip">${L.map((p,i)=>gtileHTML(p,c,i)).join("")}</div>`;
   return `<div class="gal-panel ${st.galOpen?'open':''}" id="galpanel" style="height:${st._galH||'var(--gbar,64px)'}">
     <div class="ghead" data-act="gal-toggle">
       <span class="gl">GALLERY</span>
-      <span class="gt">${lab?`${lab.no?`<em>${lab.no}</em>`:''}${esc(lab.title)}`:'전체 작품'}</span>
+      <span class="gt">이 과정에서 배우는 작품</span>
       <span class="gc">${L.length}장</span>
       <div class="sp"></div>
-      ${st.sid!=="all"?`<button class="gbtn" data-act="sess" data-v="all">전체 작품</button>`:''}
-      ${st.editing?`<span data-stop><select id="up-sess" title="올릴 ${esc(c.unit||"회차")}">${opts}</select></span>
-        <button class="gbtn gold" data-act="pick" ${u?'disabled':''}>${u?`올리는 중 ${u.done}/${u.total}`:'＋ 사진 추가'}</button>
+      ${st.editing?`<button class="gbtn gold" data-act="pick" ${u?'disabled':''}>${u?`올리는 중 ${u.done}/${u.total}`:'＋ 사진 추가'}</button>
         <input type="file" id="up-file" accept="image/*" multiple hidden/>`:''}
       ${L.length&&st.galOpen?`<button class="gbtn gold" data-act="slideshow">⛶ 크게 보기</button>`:''}
       <button class="gtog" data-act="gal-toggle">${st.galOpen?'▼ 접기':`▲ 작품 보기${L.length?' '+L.length:''}`}</button>
@@ -554,17 +540,14 @@ function galleryHTML(c){
 }
 
 function gtileHTML(p,c,idx){
-  const ss=c.sessions||[], isCover=c.coverPhotoId===p.id, lab=sessLabel(c,p.sessionId);
+  const isCover=c.coverPhotoId===p.id;
   const w = p.width&&p.height ? `style="aspect-ratio:${p.width}/${p.height}"` : "";
-  const opts = ss.map((s,i)=>`<option value="${s.id}" ${p.sessionId===s.id?'selected':''}>${pad(i+1)} ${esc(s.title)}</option>`).join("")
-    + `<option value="_none" ${!ss.some(s=>s.id===p.sessionId)?'selected':''}>미분류</option>`;
   return `<div class="gtile" data-act="lb" data-i="${idx}" ${w}>
     <img src="${p.data}" alt="" loading="lazy" ${w}/>
-    ${st.sid==="all"?`<span class="bd">${lab.no?lab.no+' ':''}${esc(lab.title)}</span>`:''}
     ${isCover&&st.editing?'<span class="star">대표</span>':''}
     ${st.editing?`<div class="ed" data-stop>
-      <select data-act-change="move-photo" data-id="${p.id}">${opts}</select>
-      <button title="과정 대표사진으로" data-act="cover" data-id="${p.id}">★</button>
+      <button class="cv" title="과정 목록에 보일 대표사진으로" data-act="cover" data-id="${p.id}">★ 대표사진</button>
+      <span style="flex:1"></span>
       <button class="del" title="삭제" data-act="del-photo" data-id="${p.id}">🗑</button>
     </div>`:''}
   </div>`;
@@ -573,7 +556,6 @@ function gtileHTML(p,c,idx){
 /* ───────── 업로드 / 사진 관리 ───────── */
 async function uploadFiles(files){
   const c=cur(); if(!c) return;
-  const sid = document.getElementById("up-sess")?.value || "_none";
   const arr = [...files].filter(f=>f.type.startsWith("image/"));
   if(!arr.length) return;
   st.uploading={done:0,total:arr.length}; render();
@@ -581,7 +563,7 @@ async function uploadFiles(files){
   for(const f of arr){
     try{
       const r = await compressForStore(f);
-      const ref = await db.collection(COL_P).add({curriculumId:c.id,sessionId:sid,data:r.data,width:r.width,height:r.height,name:f.name,ts:Date.now()});
+      const ref = await db.collection(COL_P).add({curriculumId:c.id,data:r.data,width:r.width,height:r.height,name:f.name,ts:Date.now()});
       await db.collection(COL_C).doc(c.id).update({photoCount:FV.increment(1)});
       if(!firstId){firstId=ref.id;firstData=r.data;}
     }catch(e){console.error(e);fail++;}
@@ -662,7 +644,7 @@ function renderEditor(){
           <button class="pill sm" data-act="s-add">＋ 한 줄 추가</button>
           <button class="pill sm" data-act="s-bulk">📋 여러 줄 한 번에 붙여넣기</button>
         </div>
-        <div class="sub">순서를 바꾸거나 이름을 고쳐도 이미 올린 사진은 그 ${esc(d.unit)}에 그대로 붙어 있어요. 삭제한 ${esc(d.unit)}의 사진은 '미분류'로 옮겨집니다.</div>
+        <div class="sub">▲▼로 순서를 바꿀 수 있어요. 작품 사진은 과목과 상관없이 과정 전체에 올라갑니다.</div>
       </div>
     </div>
     <div class="mf">
@@ -710,12 +692,11 @@ function togglePlay(){ st.lb.play=!st.lb.play; clearInterval(lbTimer); if(st.lb.
 function renderLB(){
   const c=cur(), L=viewList(); if(!st.lb||!c||!L.length){ if(st.lb) closeLB(); return; }
   if(st.lb.i>=L.length) st.lb.i=L.length-1;
-  const p=L[st.lb.i], ss=c.sessions||[], si=ss.findIndex(s=>s.id===p.sessionId);
-  const sTitle = si>=0 ? ss[si].title : "미분류", sDesc = si>=0 ? (ss[si].desc||"") : "";
+  const p=L[st.lb.i];
   $layer.innerHTML = `<div class="lb" id="lb">
     <div class="lb-top">
-      <div class="cap"><div class="a">${esc(c.name)} · ${st.lb.i+1} / ${L.length}</div>
-        <div class="b">${si>=0?`<em>${pad(si+1)}</em>`:''}${esc(sTitle)}</div>${sDesc?`<div class="a" style="margin-top:2px">${esc(sDesc)}</div>`:''}</div>
+      <div class="cap"><div class="a">이 과정에서 배우는 작품 · ${st.lb.i+1} / ${L.length}</div>
+        <div class="b">${esc(c.name)}</div></div>
       <button class="lb-btn ${st.lb.play?'on':''}" data-act="lb-play" title="자동 넘김">${st.lb.play?'❚❚':'▶'}</button>
       <button class="lb-btn" data-act="lb-fs" title="전체화면">⛶</button>
       <button class="lb-btn" data-act="lb-close" title="닫기">✕</button>
