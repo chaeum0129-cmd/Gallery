@@ -54,6 +54,17 @@ img{display:block}
 .hhero .kr{text-align:right}
 .hhero .kr h1{font-size:clamp(28px,4vw,42px);font-weight:700;line-height:1.25;color:var(--navy);letter-spacing:-.02em}
 .hhero .kr p{color:var(--mute);margin-top:8px;font-size:15px}
+.grps{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+.grp{display:flex;align-items:center;gap:14px;padding:16px 20px;border-radius:16px;border:1.5px solid var(--line);background:#fff;text-align:left;color:var(--navy);transition:all .15s}
+.grp .gi{font-size:30px;width:52px;height:52px;border-radius:50%;background:var(--cream);display:flex;align-items:center;justify-content:center;flex:none}
+.grp .ge{display:block;font-family:var(--serif);font-size:12px;letter-spacing:.24em;color:var(--gold)}
+.grp b{display:block;font-size:22px;font-weight:800;letter-spacing:-.01em}
+.grp .gn{margin-left:auto;font-size:13px;color:var(--mute);font-weight:600}
+.grp.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.grp.on .gi{background:rgba(255,255,255,.1)}
+.grp.on .ge{color:var(--gold2)}
+.grp.on .gn{color:rgba(255,255,255,.6)}
+@media (max-width:560px){.grp{padding:12px;gap:10px}.grp .gi{width:40px;height:40px;font-size:22px}.grp b{font-size:18px}.grp .gn{display:none}}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:22px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;height:40px;padding:0 18px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:15px;font-weight:600;color:var(--ink2)}
@@ -325,7 +336,7 @@ SEED.unshift(MASTER);
 
 /* ───────── 상태 ───────── */
 const st = {
-  list:[], ready:false, cat:"전체",
+  list:[], ready:false, cat:"전체", grp: sessionStorage.getItem("first_curr_grp")||"베이킹",
   editing: sessionStorage.getItem("first_curr_edit")==="1",
   cid:null, sid:"all", photos:[], photosFor:null, unsubP:null,
   lb:null, draft:null, uploading:null,
@@ -467,19 +478,28 @@ function setGal(open){ st.galOpen=open; render(); }
 window.addEventListener("resize",()=>{ if(st.cid) layoutGal(); });
 
 /* ── 첫 화면: 과정 목록 ── */
+const GROUPS=[{k:"바리스타",e:"BARISTA",i:"☕"},{k:"베이킹",e:"BAKING",i:"🥐"}];
+const groupOf = c => c.group || (c.category==="바리스타" ? "바리스타" : "베이킹");
+function visibleItems(){
+  const inG = st.list.filter(c=>groupOf(c)===st.grp);
+  return st.cat==="전체" ? inG : inG.filter(c=>(c.category||"기타")===st.cat);
+}
 function homeHTML(){
-  const cats = ["전체",...[...new Set(st.list.map(c=>c.category||"기타"))]];
+  const inG = st.list.filter(c=>groupOf(c)===st.grp);
+  const cats = ["전체",...[...new Set(inG.map(c=>c.category||"기타"))]];
   if(!cats.includes(st.cat)) st.cat="전체";
-  const items = st.cat==="전체" ? st.list : st.list.filter(c=>(c.category||"기타")===st.cat);
+  const items = visibleItems();
   return `<div class="wrap">
     <div class="hhero">
       <div class="eng">FIRST<br><span class="g">MASTER</span><br>CURRICULUM
         <small>기초부터 전문가 과정까지,<br>체계적인 실무 교육을 제공합니다.</small></div>
       <div class="kr"><h1>퍼스트아카데미<br>교육과정 안내</h1><p>과정을 누르면 수업 구성과 수강생 실제 작품을 볼 수 있어요</p></div>
     </div>
-    <div class="chips">${cats.map(k=>{
-      const n = k==="전체"?st.list.length:st.list.filter(c=>(c.category||"기타")===k).length;
-      return `<button class="chip ${st.cat===k?'on':''}" data-act="cat" data-v="${esc(k)}">${esc(k)}<span class="n">${n}</span></button>`;}).join("")}</div>
+    <div class="grps">${GROUPS.map(g=>`<button class="grp ${st.grp===g.k?'on':''}" data-act="grp" data-v="${g.k}">
+      <span class="gi">${g.i}</span><span><span class="ge">${g.e}</span><b>${g.k}</b></span><span class="gn">${st.list.filter(c=>groupOf(c)===g.k).length}개 과정</span></button>`).join("")}</div>
+    ${cats.length>2?`<div class="chips">${cats.map(k=>{
+      const n = k==="전체"?inG.length:inG.filter(c=>(c.category||"기타")===k).length;
+      return `<button class="chip ${st.cat===k?'on':''}" data-act="cat" data-v="${esc(k)}">${esc(k)}<span class="n">${n}</span></button>`;}).join("")}</div>`:''}
     <div class="grid-c">
       ${items.map((c,i)=>cardHTML(c,i,items.length)).join("")}
       ${st.editing?`<button class="addcard" data-act="new-c"><b>＋</b>과정 추가</button>`:''}
@@ -493,7 +513,7 @@ function cardHTML(c,i,len){
     <div class="cv">${c.cover?`<img src="${c.cover}" alt="" loading="lazy"/>`:`<div class="ph">${esc(c.icon||"🥖")}</div>`}
       ${p?`<span class="cnt">📷 ${p}</span>`:''}</div>
     <div class="bd">
-      <span class="no">CURRICULUM ${pad(st.list.indexOf(c)+1)} · ${esc(c.category||"")}</span>
+      <span class="no">CURRICULUM ${pad(i+1)} · ${esc(c.category||"")}</span>
       <h3>${esc(c.name)}</h3>
       <div class="sm">${esc(c.summary||"")}</div>
       <div class="meta">${n?`총 ${n}${esc(c.unit||"회차")}`:'구성 준비 중'}${p?` · 작품 ${p}장`:''}</div>
@@ -653,7 +673,7 @@ function bindDrop(){
 function openEditor(c){
   const isNew=!c;
   st.draft = isNew
-    ? {id:null,name:"",category:"",unit:"회차",icon:"🥖",summary:"",career:"",sessions:[],extras:[]}
+    ? {id:null,name:"",group:st.grp,category:st.cat==="전체"?"":st.cat,unit:"회차",icon:"🥖",summary:"",career:"",sessions:[],extras:[]}
     : JSON.parse(JSON.stringify({...c,cover:undefined}));
   st.draft.extras=st.draft.extras||[];
   renderEditor();
@@ -661,7 +681,7 @@ function openEditor(c){
 function readDraft(){
   const d=st.draft, q=s=>document.getElementById(s);
   if(!q("f-name")) return;
-  d.name=q("f-name").value.trim(); d.category=q("f-cat").value.trim(); d.unit=q("f-unit").value;
+  d.name=q("f-name").value.trim(); d.category=q("f-cat").value.trim(); d.group=q("f-grp").value; d.unit=q("f-unit").value;
   d.icon=q("f-icon").value.trim()||"🥖"; d.summary=q("f-sum").value.trim(); d.career=q("f-car").value;
   document.querySelectorAll(".srow").forEach((r,i)=>{ d.sessions[i].title=r.querySelector(".t").value; d.sessions[i].desc=r.querySelector(".d").value; });
   document.querySelectorAll(".xrow").forEach((r,i)=>{ d.extras[i].title=r.querySelector(".xt").value; d.extras[i].body=r.querySelector(".xb").value; });
@@ -673,7 +693,10 @@ function renderEditor(){
     <div class="mb">
       <div class="row2">
         <div class="fl"><label>과정 이름</label><input id="f-name" value="${esc(d.name)}" placeholder="예: 제빵기능사"/></div>
+        <div class="row2" style="grid-template-columns:1fr 1fr">
+        <div class="fl"><label>그룹</label><select id="f-grp">${GROUPS.map(g=>`<option ${(d.group||groupOf(d))===g.k?'selected':''}>${g.k}</option>`).join("")}</select></div>
         <div class="fl"><label>분류</label><input id="f-cat" list="catlist" value="${esc(d.category)}" placeholder="예: 자격증"/><datalist id="catlist">${cats.map(k=>`<option value="${esc(k)}">`).join("")}</datalist></div>
+        </div>
       </div>
       <div class="row2">
         <div class="fl"><label>한 줄 소개</label><input id="f-sum" value="${esc(d.summary)}" placeholder="상담 때 보여줄 과정 소개"/></div>
@@ -720,7 +743,7 @@ function renderEditor(){
 async function saveDraft(){
   readDraft(); const d=st.draft;
   if(!d.name){toast("과정 이름을 입력해 주세요");return;}
-  const data={name:d.name,category:d.category||"기타",unit:d.unit,icon:d.icon,summary:d.summary,career:d.career,
+  const data={name:d.name,group:d.group||"베이킹",category:d.category||"기타",unit:d.unit,icon:d.icon,summary:d.summary,career:d.career,
     extras:(d.extras||[]).filter(x=>(x.title||'').trim()||(x.body||'').trim()).map(x=>({id:x.id,title:(x.title||'').trim(),body:x.body||''})),
     sessions:d.sessions.filter(s=>s.title.trim()).map(s=>({id:s.id,title:s.title.trim(),desc:(s.desc||"").trim()})),updatedTs:Date.now()};
   try{
@@ -742,8 +765,10 @@ async function deleteCurr(){
   $layer.innerHTML=""; st.draft=null; go(""); toast("삭제했어요");
 }
 async function moveCurr(id,dir){
-  const L=[...st.list], i=L.findIndex(c=>c.id===id), j=i+dir;
-  if(j<0||j>=L.length) return;
+  // 지금 보이는 목록(그룹·분류) 안에서 옆 과정과 자리 바꾸기
+  const V=visibleItems(), vi=V.findIndex(c=>c.id===id), other=V[vi+dir];
+  if(!other) return;
+  const L=[...st.list], i=L.findIndex(c=>c.id===id), j=L.findIndex(c=>c.id===other.id);
   [L[i],L[j]]=[L[j],L[i]];
   const b=db.batch(); L.forEach((c,k)=>b.update(db.collection(COL_C).doc(c.id),{order:k})); await b.commit();
 }
@@ -835,6 +860,7 @@ document.addEventListener("click",async e=>{
   switch(a){
     case "home": go(""); break;
     case "cat": st.cat=el.dataset.v; render(); break;
+    case "grp": st.grp=el.dataset.v; st.cat="전체"; sessionStorage.setItem("first_curr_grp",st.grp); render(); break;
     case "open": if(e.target.closest("[data-act='move']")) return; go("#/c/"+encodeURIComponent(el.dataset.id)); break;
     case "move": e.stopPropagation(); moveCurr(el.dataset.id,+el.dataset.d); break;
     case "toggle-edit":
