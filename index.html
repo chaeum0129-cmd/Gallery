@@ -261,6 +261,7 @@ img{display:block}
 /* ───── A4 인쇄 ───── */
 #print{display:none}
 #print.measure{display:block;position:absolute;left:-10000px;top:0}
+.ppw{width:186mm;height:254mm;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
 .pp{width:186mm;display:flex;flex-direction:column;box-sizing:border-box;font-family:Pretendard,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:var(--navy);background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pp .ph{display:flex;justify-content:space-between;align-items:flex-end;gap:8mm;padding-bottom:4mm;border-bottom:.4mm solid var(--line)}
 .pp .ph .eng{font-family:var(--serif);font-size:30pt;line-height:1}
@@ -301,7 +302,7 @@ img{display:block}
 .pp .ft{margin-top:auto;background:var(--navy);color:var(--gold2);border-radius:2mm;padding:3.5mm 5mm;display:flex;justify-content:space-between;align-items:center;gap:4mm}
 .pp .ft .e{font-family:var(--serif);letter-spacing:.22em;font-size:9pt}
 .pp .ft .k{font-size:8pt;color:rgba(255,255,255,.75);text-align:right;line-height:1.5}
-@page{size:A4;margin:12mm}
+@page{size:A4;margin:10mm 12mm}
 @media print{
   html,body{background:#fff!important;overflow:visible!important}
   body>*:not(#print){display:none!important}
@@ -1238,7 +1239,7 @@ async function printCurr(){
     return `<div class="inf ${B.length>=3?'cols':''}"><span class="lg">${esc(label)}</span>${B.map(x=>`<div class="blk">${x.rows.join("").replace(/class="ln h"/g,'class="h"').replace(/class="ln "/g,'')}</div>`).join("")}</div>`;
   };
   const box=document.getElementById("print");
-  box.innerHTML=`<div class="pp" id="pp">
+  box.innerHTML=`<div class="ppw" id="ppw"><div class="pp" id="pp">
     <div class="ph">
       <div class="eng">FIRST<br><span class="g">CURRICULUM</span></div>
       <div class="kr"><div class="cat">${esc(c.category||"")}</div><h1>${esc(c.name)}</h1></div>
@@ -1254,16 +1255,24 @@ async function printCurr(){
     <div class="ftgap"></div>
     <div class="ft"><span class="e">FIRST BARISTA &amp; BAKING ACADEMY</span>
       <span class="k">퍼스트아카데미 동탄점 · 031-8077-2432<br>경기 화성시 동탄오산로 86-7 프리미엄빌2 3층 · 화성오산교육지원청 제3893호</span></div>
-  </div>`;
+  </div></div>`;
   // 사진 로딩 후 A4 한 장(273mm)에 맞게 자동 축소
   await Promise.all([...box.querySelectorAll("img")].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r;})));
   if(document.fonts&&document.fonts.ready) await document.fonts.ready;
   box.classList.add("measure");
-  const pp=document.getElementById("pp"); pp.style.zoom=1; pp.style.minHeight="0";
-  const mm=pp.offsetWidth/186, limit=266*mm, h=pp.offsetHeight;
-  const z = h>limit ? Math.floor(limit/h*1000)/1000 : 1;
-  pp.style.zoom = z;
-  pp.style.minHeight = pp.style.height = (268/z).toFixed(2)+"mm";   // 학원 정보 띠는 항상 맨 아래
+  // 인쇄 영역: 가로 186mm × 세로 PH mm (A4·레터 용지 모두 한 장에 들어가는 크기)
+  const PH=254, pp=document.getElementById("pp");
+  Object.assign(pp.style,{transform:"none",width:"186mm",height:"auto",minHeight:"0"});
+  const mm=pp.offsetWidth/186, limit=PH*mm;
+  let z=1;
+  for(let k=0;k<8;k++){                       // 줄이면 폭이 넓어져 줄바꿈이 줄어드니 몇 번 반복해서 맞춤
+    pp.style.width=(186/z)+"mm";
+    const nz=Math.min(1,limit/pp.offsetHeight);
+    if(nz>=z-0.002){ break; }
+    z=nz;
+  }
+  z=Math.floor(z*1000)/1000;
+  Object.assign(pp.style,{width:(186/z)+"mm",height:(PH/z)+"mm",minHeight:(PH/z)+"mm",transform:`scale(${z})`,transformOrigin:"top left"});
   box.classList.remove("measure");
   window.print();
 }
