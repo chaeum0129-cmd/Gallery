@@ -708,6 +708,9 @@ async function syncData(meta){
     try{ await fn(); await new Promise(r=>setTimeout(r,300)); }
     catch(e){ fails.push(k+": "+(e.code||e.message)); }
   }
+  try{
+    if(Object.keys(CAREER2).some(id=>(st.list.find(x=>x.id===id)?.extras||[]).some(x=>x.title==="준비물"))){ applyingCert=false; await applyCert(); }
+  }catch(e){ fails.push("prep: "+(e.code||e.message)); }
   // 수업 구성이 비어 있는 과정은 커리큘럼 자료 내용으로 채우기 (안전장치)
   try{
     const b=db.batch(); let n=0;
@@ -889,6 +892,10 @@ document.addEventListener("input",e=>{
   try{ sessionStorage.setItem("first_fill_"+st.cid,JSON.stringify(f)); }catch(_){}
 });
 
+/* 안내 상자 목록 — 시험 정보 안에 준비물이 있으면 '준비물' 상자는 빼기 */
+const extrasOf = c => { const X=c.extras||[]; const inExam=X.some(x=>x.title==="시험 정보" && /준비물/.test(x.body||""));
+  return inExam ? X.filter(x=>x.title!=="준비물") : X; };
+
 /* 평일반/주말반 등 반이 나뉜 과정 */
 const hasTracks = c => Array.isArray(c.tracks) && c.tracks.length>0;
 const curTrack = c => hasTracks(c) ? (c.tracks.find(t=>t.id===st.tid) || c.tracks[0]) : null;
@@ -966,7 +973,7 @@ function detailHTML(){
         </div>`;}).join("")}</div>`
       : `<div class="sgrid ${wideRows(ss)?'wide':''}">${cards||`<div class="sempty">아직 수업 구성이 없어요.${st.editing?' 위 [과정 수정]에서 추가하세요.':''}</div>`}</div>`}
     ${c.career?infoHTML(c.career,'과정 안내'):''}
-    ${(c.extras||[]).map(x=>infoHTML(x.body,x.title||'안내')).join('')}
+    ${extrasOf(c).map(x=>infoHTML(x.body,x.title||'안내')).join('')}
   </div></div>
   ${galleryHTML(c)}`;
 }
@@ -1314,7 +1321,7 @@ async function printCurr(){
           const prow=r=>`<div class="sc"><span class="n">${r.no}</span><div><b>${esc(r.s.title)}</b>${r.s.desc?`<i>/</i><span>${esc(r.s.desc)}</span>`:''}</div></div>`;
           return `<div style="display:flex;flex-direction:column;gap:1.1mm"><div class="tk"><b>${esc(t.name)}</b>${t.when?`<span>${esc(t.when).replace(/ \/ /g," · ")}</span>`:''}</div>${pairs?`<div class="pmg">${pairs.map(([a,b])=>prow(a)+(b?prow(b):'<div></div>')).join("")}</div>`:''}${rows.map(prow).join("")}</div>`;}).join("")}</div>`
       : `<div class="sg" style="grid-template-columns:repeat(${cols},1fr)">${rowsHTML(ss)}</div>`}`:''}
-    ${pbox(c.career,"과정 안내")}${(c.extras||[]).map(x=>pbox(x.body,x.title||"안내")).join("")}
+    ${pbox(c.career,"과정 안내")}${extrasOf(c).map(x=>pbox(x.body,x.title||"안내")).join("")}
     <div class="pgrow"></div>
     ${ph.length?`<div class="gt"><span class="e">GALLERY</span><b>이 과정에서 배우는 작품</b></div>
       <div class="gp" style="grid-template-columns:repeat(3,1fr)">${ph.map(p=>`<img src="${p.data}" alt=""/>`).join("")}</div>`:''}
