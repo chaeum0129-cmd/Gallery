@@ -104,6 +104,10 @@ img{display:block}
 .chead .kr h1{font-size:clamp(24px,3.6vw,38px);font-weight:700;line-height:1.25;color:var(--navy);letter-spacing:-.02em;max-width:520px}
 .chead .stat{display:flex;gap:16px;font-size:14px;color:var(--mute)}
 .chead .stat b{color:var(--navy);font-size:18px;margin-right:2px}
+.noterow{display:flex;align-items:flex-start;gap:10px;margin:-6px 0 14px}
+.noterow label{flex:none;font-size:13px;font-weight:700;color:var(--navy);padding-top:8px}
+.noterow textarea{flex:1;height:58px;resize:none;border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:14px;line-height:1.5;background:#fff;outline:none}
+.noterow textarea:focus{border-color:var(--gold)}
 .stitle2{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin:24px 0 16px}
 .stitle2 .stitle{margin:0}
 .fillin{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
@@ -286,6 +290,10 @@ img{display:block}
 .pp .st .fill{justify-self:end;font-size:9.5pt;font-weight:700;display:flex;align-items:baseline;gap:1.5mm;white-space:nowrap}
 .pp .st .fill u{display:inline-block;min-width:24mm;border-bottom:.3mm solid var(--navy);text-decoration:none;text-align:center;font-weight:600;padding:0 1.5mm;margin-right:3mm}
 .pp .pgrow{flex:1 1 0}
+.pp .pnote{display:flex;gap:3mm;align-items:flex-start;margin-top:3.5mm;font-size:10.5pt}
+.pp .pnote b{flex:none;font-weight:800;padding-top:.5mm}
+.pp .pnote div{flex:1}
+.pp .pnote p{border-bottom:.3mm solid var(--line);padding:.6mm 1mm;min-height:6.5mm;line-height:1.5}
 .pp .st i{color:var(--gold);font-style:normal;font-size:8pt;letter-spacing:3px;margin:0 3mm}
 .pp .sg{display:grid;gap:1.1mm 3mm;background:var(--cream);border-radius:3mm;padding:3mm}
 .pp .sc{display:flex;align-items:center;gap:2.2mm;background:#fff;border:.3mm solid var(--line);border-radius:1.5mm;padding:1.3mm 3mm;break-inside:avoid;font-size:11pt;line-height:1.35}
@@ -885,10 +893,11 @@ function cardHTML(c,i,len){
 }
 
 /* 상담 때 입력하는 수업날짜·시간 — 서버에 저장하지 않고 인쇄에만 사용 */
-const fillOf = id => { try{ return JSON.parse(sessionStorage.getItem("first_fill_"+id))||{date:"",time:""}; }catch(e){ return {date:"",time:""}; } };
+const fillOf = id => { let f={}; try{ f=JSON.parse(sessionStorage.getItem("first_fill_"+id))||{}; }catch(e){} return {date:f.date||"",time:f.time||"",note:f.note||""}; };
 document.addEventListener("input",e=>{
-  if(e.target.id!=="fill-date" && e.target.id!=="fill-time") return;
-  const f=fillOf(st.cid); f[e.target.id==="fill-date"?"date":"time"]=e.target.value;
+  const key={"fill-date":"date","fill-time":"time","fill-note":"note"}[e.target.id]; if(!key) return;
+  if(key==="note"){ const v=e.target.value.split("\n"); if(v.length>2){ e.target.value=v.slice(0,2).join("\n"); } }
+  const f=fillOf(st.cid); f[key]=e.target.value;
   try{ sessionStorage.setItem("first_fill_"+st.cid,JSON.stringify(f)); }catch(_){}
 });
 
@@ -964,6 +973,8 @@ function detailHTML(){
         <label>시간<input id="fill-time" value="${esc(fillOf(c.id).time)}" placeholder="예: 19:00~22:00"/></label>
       </div>
     </div>
+    <div class="noterow"><label for="fill-note">비고</label>
+      <textarea id="fill-note" rows="2" maxlength="160" placeholder="수업 관련 메모 (최대 2줄) — 예: 국비지원 상담 · 재료비 포함 · 첫 수업 전날 안내 문자">${esc(fillOf(c.id).note)}</textarea></div>
     ${hasTracks(c)
       ? `<div class="tgrid" style="grid-template-columns:repeat(${Math.min(c.tracks.length,3)},1fr)">${layoutTracks(c.tracks).map(({t,rows,pairs})=>{
           const row=r=>`<div class="scard"><span class="num">${r.no}</span><span class="tx"><span class="nm">${esc(r.s.title)}</span>${r.s.desc?`<span class="sep">/</span><span class="ds">${esc(r.s.desc)}</span>`:''}</span></div>`;
@@ -1321,6 +1332,9 @@ async function printCurr(){
           const prow=r=>`<div class="sc"><span class="n">${r.no}</span><div><b>${esc(r.s.title)}</b>${r.s.desc?`<i>/</i><span>${esc(r.s.desc)}</span>`:''}</div></div>`;
           return `<div style="display:flex;flex-direction:column;gap:1.1mm"><div class="tk"><b>${esc(t.name)}</b>${t.when?`<span>${esc(t.when).replace(/ \/ /g," · ")}</span>`:''}</div>${pairs?`<div class="pmg">${pairs.map(([a,b])=>prow(a)+(b?prow(b):'<div></div>')).join("")}</div>`:''}${rows.map(prow).join("")}</div>`;}).join("")}</div>`
       : `<div class="sg" style="grid-template-columns:repeat(${cols},1fr)">${rowsHTML(ss)}</div>`}`:''}
+    <div class="pnote"><b>비고</b><div>${fillOf(c.id).note
+        ? fillOf(c.id).note.split("\n").slice(0,2).map(l=>`<p>${esc(l)}</p>`).join("")
+        : "<p>&nbsp;</p><p>&nbsp;</p>"}</div></div>
     ${pbox(c.career,"과정 안내")}${extrasOf(c).map(x=>pbox(x.body,x.title||"안내")).join("")}
     <div class="pgrow"></div>
     ${ph.length?`<div class="gt"><span class="e">GALLERY</span><b>이 과정에서 배우는 작품</b></div>
