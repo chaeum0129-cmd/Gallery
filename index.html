@@ -126,6 +126,7 @@ img{display:block}
 .tmore{margin-top:6px;border-top:1.5px dashed var(--tan);padding-top:8px}
 .tml{font-size:13px;font-weight:800;color:var(--navy);margin:0 0 6px 2px}
 .tmg{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.tmg .scard .nm{font-size:14px}
 .tcol .scard{padding:6px 12px;border-radius:8px;gap:8px}
 .tcol .scard .num{width:22px;height:22px;font-size:12px}
 .tcol .scard .nm{font-size:14.5px}
@@ -895,10 +896,12 @@ const sessOf = c => hasTracks(c) ? (curTrack(c).sessions||[]) : (c.sessions||[])
 
 /* 반이 2개이고 회차 수가 다르면: 긴 반은 짧은 반 회차 수까지만, 나머지는 짧은 반 아래 빈칸으로 */
 function layoutTracks(tracks){
-  const cols=tracks.map(t=>({t,rows:(t.sessions||[]).map((s,i)=>({s,no:i+1})),more:null}));
+  const cols=tracks.map(t=>({t,rows:(t.sessions||[]).map((s,i)=>({s,no:i+1})),pairs:null}));
   if(cols.length===2){
     const [a,b]=cols, L=a.rows.length>=b.rows.length?a:b, S=L===a?b:a, n=S.rows.length;
-    if(n>0 && L.rows.length>n){ S.more={name:L.t.name,rows:L.rows.slice(n)}; L.rows=L.rows.slice(0,n); }
+    const extra=L.rows.slice(n), m=extra.length;
+    // 긴 반: 1~m회차 옆(오른쪽 반 칸)에 넘치는 회차를 나란히, 그 아래는 나머지 회차 한 줄씩
+    if(n>0 && m>0 && m<=n){ L.pairs=L.rows.slice(0,m).map((r,i)=>[r,extra[i]]); L.rows=L.rows.slice(m,n); }
   }
   return cols;
 }
@@ -955,12 +958,11 @@ function detailHTML(){
       </div>
     </div>
     ${hasTracks(c)
-      ? `<div class="tgrid" style="grid-template-columns:repeat(${Math.min(c.tracks.length,3)},1fr)">${layoutTracks(c.tracks).map(({t,rows,more})=>{
+      ? `<div class="tgrid" style="grid-template-columns:repeat(${Math.min(c.tracks.length,3)},1fr)">${layoutTracks(c.tracks).map(({t,rows,pairs})=>{
           const row=r=>`<div class="scard"><span class="num">${r.no}</span><span class="tx"><span class="nm">${esc(r.s.title)}</span>${r.s.desc?`<span class="sep">/</span><span class="ds">${esc(r.s.desc)}</span>`:''}</span></div>`;
           return `<div class="tcol">
           <div class="thead"><b>${esc(t.name)}</b><em>${(t.sessions||[]).length}${esc(unit)}</em>${t.when?`<span>${esc(t.when).replace(/ \/ /g," · ")}</span>`:''}</div>
-          <div class="tlist">${rows.map(row).join("")}
-            ${more?`<div class="tmore"><div class="tml">${esc(more.name)} ${more.rows[0].no}~${more.rows[more.rows.length-1].no}${esc(unit)}</div><div class="tmg">${more.rows.map(row).join("")}</div></div>`:''}</div>
+          <div class="tlist">${pairs?`<div class="tmg">${pairs.map(([a,b])=>row(a)+row(b)).join("")}</div>`:''}${rows.map(row).join("")}</div>
         </div>`;}).join("")}</div>`
       : `<div class="sgrid ${wideRows(ss)?'wide':''}">${cards||`<div class="sempty">아직 수업 구성이 없어요.${st.editing?' 위 [과정 수정]에서 추가하세요.':''}</div>`}</div>`}
     ${c.career?infoHTML(c.career,'과정 안내'):''}
@@ -1308,10 +1310,9 @@ async function printCurr(){
     ${ss.length?`<div class="st"><span></span><span class="t"><i>◆◆</i>${esc(unit)}별 수업 구성<i>◆◆</i></span>
       <span class="fill">수업날짜 <u>${esc(fillOf(c.id).date)||"&nbsp;"}</u>시간 <u>${esc(fillOf(c.id).time)||"&nbsp;"}</u></span></div>
     ${hasTracks(c)
-      ? `<div class="sg" style="grid-template-columns:repeat(${c.tracks.length},1fr);align-items:start">${layoutTracks(c.tracks).map(({t,rows,more})=>{
+      ? `<div class="sg" style="grid-template-columns:repeat(${c.tracks.length},1fr);align-items:start">${layoutTracks(c.tracks).map(({t,rows,pairs})=>{
           const prow=r=>`<div class="sc"><span class="n">${r.no}</span><div><b>${esc(r.s.title)}</b>${r.s.desc?`<i>/</i><span>${esc(r.s.desc)}</span>`:''}</div></div>`;
-          return `<div style="display:flex;flex-direction:column;gap:1.1mm"><div class="tk"><b>${esc(t.name)}</b>${t.when?`<span>${esc(t.when).replace(/ \/ /g," · ")}</span>`:''}</div>${rows.map(prow).join("")}
-          ${more?`<div class="pmore"><div class="pml">${esc(more.name)} ${more.rows[0].no}~${more.rows[more.rows.length-1].no}${esc(unit)}</div><div class="pmg">${more.rows.map(prow).join("")}</div></div>`:''}</div>`;}).join("")}</div>`
+          return `<div style="display:flex;flex-direction:column;gap:1.1mm"><div class="tk"><b>${esc(t.name)}</b>${t.when?`<span>${esc(t.when).replace(/ \/ /g," · ")}</span>`:''}</div>${pairs?`<div class="pmg">${pairs.map(([a,b])=>prow(a)+prow(b)).join("")}</div>`:''}${rows.map(prow).join("")}</div>`;}).join("")}</div>`
       : `<div class="sg" style="grid-template-columns:repeat(${cols},1fr)">${rowsHTML(ss)}</div>`}`:''}
     ${pbox(c.career,"과정 안내")}${(c.extras||[]).map(x=>pbox(x.body,x.title||"안내")).join("")}
     <div class="pgrow"></div>
