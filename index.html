@@ -901,7 +901,7 @@ function layoutTracks(tracks){
     const [a,b]=cols, L=a.rows.length>=b.rows.length?a:b, S=L===a?b:a, n=S.rows.length;
     const extra=L.rows.slice(n), m=extra.length;
     // 긴 반: 1~m회차 옆(오른쪽 반 칸)에 넘치는 회차를 나란히, 그 아래는 나머지 회차 한 줄씩
-    if(n>0 && m>0 && m<=n){ L.pairs=L.rows.slice(0,m).map((r,i)=>[r,extra[i]]); L.rows=L.rows.slice(m,n); }
+    if(n>0 && m>0 && m<=n){ L.pairs=L.rows.slice(0,n).map((r,i)=>[r,extra[i]||null]); L.rows=[]; }
   }
   return cols;
 }
@@ -962,7 +962,7 @@ function detailHTML(){
           const row=r=>`<div class="scard"><span class="num">${r.no}</span><span class="tx"><span class="nm">${esc(r.s.title)}</span>${r.s.desc?`<span class="sep">/</span><span class="ds">${esc(r.s.desc)}</span>`:''}</span></div>`;
           return `<div class="tcol">
           <div class="thead"><b>${esc(t.name)}</b><em>${(t.sessions||[]).length}${esc(unit)}</em>${t.when?`<span>${esc(t.when).replace(/ \/ /g," · ")}</span>`:''}</div>
-          <div class="tlist">${pairs?`<div class="tmg">${pairs.map(([a,b])=>row(a)+row(b)).join("")}</div>`:''}${rows.map(row).join("")}</div>
+          <div class="tlist">${pairs?`<div class="tmg">${pairs.map(([a,b])=>row(a)+(b?row(b):'<div></div>')).join("")}</div>`:''}${rows.map(row).join("")}</div>
         </div>`;}).join("")}</div>`
       : `<div class="sgrid ${wideRows(ss)?'wide':''}">${cards||`<div class="sempty">아직 수업 구성이 없어요.${st.editing?' 위 [과정 수정]에서 추가하세요.':''}</div>`}</div>`}
     ${c.career?infoHTML(c.career,'과정 안내'):''}
@@ -1312,7 +1312,7 @@ async function printCurr(){
     ${hasTracks(c)
       ? `<div class="sg" style="grid-template-columns:repeat(${c.tracks.length},1fr);align-items:start">${layoutTracks(c.tracks).map(({t,rows,pairs})=>{
           const prow=r=>`<div class="sc"><span class="n">${r.no}</span><div><b>${esc(r.s.title)}</b>${r.s.desc?`<i>/</i><span>${esc(r.s.desc)}</span>`:''}</div></div>`;
-          return `<div style="display:flex;flex-direction:column;gap:1.1mm"><div class="tk"><b>${esc(t.name)}</b>${t.when?`<span>${esc(t.when).replace(/ \/ /g," · ")}</span>`:''}</div>${pairs?`<div class="pmg">${pairs.map(([a,b])=>prow(a)+prow(b)).join("")}</div>`:''}${rows.map(prow).join("")}</div>`;}).join("")}</div>`
+          return `<div style="display:flex;flex-direction:column;gap:1.1mm"><div class="tk"><b>${esc(t.name)}</b>${t.when?`<span>${esc(t.when).replace(/ \/ /g," · ")}</span>`:''}</div>${pairs?`<div class="pmg">${pairs.map(([a,b])=>prow(a)+(b?prow(b):'<div></div>')).join("")}</div>`:''}${rows.map(prow).join("")}</div>`;}).join("")}</div>`
       : `<div class="sg" style="grid-template-columns:repeat(${cols},1fr)">${rowsHTML(ss)}</div>`}`:''}
     ${pbox(c.career,"과정 안내")}${(c.extras||[]).map(x=>pbox(x.body,x.title||"안내")).join("")}
     <div class="pgrow"></div>
