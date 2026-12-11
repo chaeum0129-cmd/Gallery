@@ -40,7 +40,7 @@ img{display:block}
 .btn.red{color:#c0392b;border-color:#f0c4bd}
 
 .wrap{max-width:960px;margin:0 auto;padding:22px 20px 60px}
-.months{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 4px;padding-top:4px}
+.months{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-12px 0 18px}
 .months::-webkit-scrollbar{display:none}
 .mchip{flex:none;height:36px;padding:0 16px;border-radius:10px;background:var(--cream);border:1px solid var(--line);font-size:14.5px;font-weight:800;color:var(--navy)}
 .mchip.on{background:var(--gold);border-color:var(--gold);color:#fff}
@@ -247,8 +247,8 @@ function render(){
     </div>
   </div></header>
   <div class="wrap">
-    ${months.length>1||st.month!=="all"?`<div class="months">${["all",...months].map(m=>`<button class="mchip ${st.month===m?'on':''}" data-act="month" data-v="${m}">${m==="all"?'전체 기간':monthFull(m)}</button>`).join("")}</div>`:''}
     <div class="chips">${["전체","베이킹","바리스타","원데이"].map(k=>`<button class="chip ${st.grp===k?'on':''}" data-act="grp" data-v="${k}">${k==="원데이"?"원데이 클래스":k}</button>`).join("")}</div>
+    ${months.length>1||st.month!=="all"?`<div class="months">${["all",...months].map(m=>`<button class="mchip ${st.month===m?'on':''}" data-act="month" data-v="${m}">${m==="all"?'전체 기간':monthFull(m)}</button>`).join("")}</div>`:''}
     ${EDIT?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
       <button class="btn dark" data-act="add">＋ 개강 일정 추가</button>
       <button class="btn" data-act="past">${st.showPast?'지난 일정 숨기기':'지난 일정도 보기'}</button>
