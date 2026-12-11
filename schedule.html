@@ -40,6 +40,10 @@ img{display:block}
 .btn.red{color:#c0392b;border-color:#f0c4bd}
 
 .wrap{max-width:960px;margin:0 auto;padding:22px 20px 60px}
+.months{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 4px;padding-top:4px}
+.months::-webkit-scrollbar{display:none}
+.mchip{flex:none;height:36px;padding:0 16px;border-radius:10px;background:var(--cream);border:1px solid var(--line);font-size:14.5px;font-weight:800;color:var(--navy)}
+.mchip.on{background:var(--gold);border-color:var(--gold);color:#fff}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:20px;position:sticky;top:0;z-index:40;background:var(--paper);padding:10px 0}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;height:40px;padding:0 18px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:15px;font-weight:700;color:var(--ink2)}
@@ -177,7 +181,7 @@ const posterSrc={};   // 월 → 이미지 (조각을 합친 것)
 const EDIT = new URLSearchParams(location.search).has("edit");
 const POSTER_TOOL = "https://chaeum0129-cmd.github.io/onedayclass/";
 
-const st = { courses:[], rows:[], posters:[], ready:{c:false,s:false,o:false}, grp:"전체", showPast:false, draft:null };
+const st = { courses:[], rows:[], posters:[], ready:{c:false,s:false,o:false}, grp:"전체", month:"all", showPast:false, draft:null };
 const $app=document.getElementById("app"), $layer=document.getElementById("layer");
 const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toast = m => { const t=document.createElement("div"); t.className="toast"; t.textContent=m; document.body.appendChild(t); setTimeout(()=>t.remove(),2200); };
@@ -209,7 +213,13 @@ db.collection(COL_O).onSnapshot(s=>{
 function render(){
   if(!(st.ready.c&&st.ready.s&&st.ready.o)) return;
   const y=window.scrollY, t=today();
-  const visible = st.rows.filter(r=>EDIT&&st.showPast || (r.end||r.start||"")>=t || !r.start);
+  const upcoming = st.rows.filter(r=>EDIT&&st.showPast || (r.end||r.start||"")>=t || !r.start);
+  // 월 선택: 일정이 있는 달만 버튼으로
+  const curM=t.slice(0,7);
+  const months=[...new Set([...upcoming.map(r=>(r.start||"").slice(0,7)).filter(Boolean),
+                            ...st.posters.map(p=>p.month).filter(m=>m&&(EDIT||m>=curM))])].sort();
+  if(st.month!=="all" && !months.includes(st.month)) st.month="all";
+  const visible = st.month==="all" ? upcoming : upcoming.filter(r=>(r.start||"").startsWith(st.month));
   const byCourse = new Map();
   visible.forEach(r=>{ const k=r.courseId||("_"+(r.courseName||"")); if(!byCourse.has(k)) byCourse.set(k,[]); byCourse.get(k).push(r); });
   const courseList = [...byCourse.entries()].map(([k,rows])=>{
@@ -217,7 +227,7 @@ function render(){
       rows:rows.sort((a,b)=>(a.start||"9").localeCompare(b.start||"9")||(a.ord||0)-(b.ord||0))};
   }).sort((a,b)=>a.order-b.order);
   const curMonth=t.slice(0,7);
-  const posters = st.posters.filter(p=>EDIT || (p.month||"")>=curMonth);
+  const posters = st.posters.filter(p=>(EDIT || (p.month||"")>=curMonth) && (st.month==="all" || p.month===st.month));
 
   const groups=["베이킹","바리스타"].map(g=>({g,e:g==="베이킹"?"BAKING":"BARISTA",list:courseList.filter(x=>x.grp===g)}));
   const other=courseList.filter(x=>x.grp!=="베이킹"&&x.grp!=="바리스타");
@@ -237,6 +247,7 @@ function render(){
     </div>
   </div></header>
   <div class="wrap">
+    ${months.length>1||st.month!=="all"?`<div class="months">${["all",...months].map(m=>`<button class="mchip ${st.month===m?'on':''}" data-act="month" data-v="${m}">${m==="all"?'전체 기간':monthFull(m)}</button>`).join("")}</div>`:''}
     <div class="chips">${["전체","베이킹","바리스타","원데이"].map(k=>`<button class="chip ${st.grp===k?'on':''}" data-act="grp" data-v="${k}">${k==="원데이"?"원데이 클래스":k}</button>`).join("")}</div>
     ${EDIT?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
       <button class="btn dark" data-act="add">＋ 개강 일정 추가</button>
@@ -248,7 +259,7 @@ function render(){
 
     ${st.grp!=="원데이" ? (groups.filter(x=>show(x.g)).map(x=>`
       <div class="grp-title"><span class="e">${x.e}</span><b>${x.g}</b></div>
-      ${x.list.length ? x.list.map(courseHTML).join("") : `<div class="empty">지금 안내 중인 ${x.g} 개강 일정이 없어요.<br>상담 전화 주시면 다음 개강 일정을 알려드릴게요.</div>`}
+      ${x.list.length ? x.list.map(courseHTML).join("") : `<div class="empty">${st.month==="all"?"지금 안내 중인":monthFull(st.month)} ${x.g} 개강 일정이 없어요.<br>상담 전화 주시면 다음 개강 일정을 알려드릴게요.</div>`}
     `).join("")) : ''}
 
     ${(st.grp==="전체"||st.grp==="원데이") ? `
@@ -273,6 +284,7 @@ function render(){
   </div>`;
   window.scrollTo(0,y);
 }
+function monthFull(m){ const [y,mm]=m.split("-"); return `${y}년 ${+mm}월`; }
 function monthLabel(m){ if(!m) return ""; const [y,mm]=m.split("-"); return `${+mm}월`; }
 function courseHTML(x){
   const t=today();
@@ -471,6 +483,7 @@ document.addEventListener("click",async e=>{
   if(a==="mbg"&&e.target!==el) return;
   switch(a){
     case "grp": st.grp=el.dataset.v; render(); break;
+    case "month": st.month=el.dataset.v; if(st.month!=="all"){ st.pmonth=st.month; } render(); break;
     case "past": st.showPast=!st.showPast; render(); break;
     case "add": openEditor(null); break;
     case "edit": openEditor(st.rows.find(r=>r.id===el.dataset.id)); break;
