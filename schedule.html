@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="theme-color" content="#1e2235"/>
+<title>수업 일정 · 퍼스트아카데미 동탄점</title>
+<meta property="og:title" content="퍼스트아카데미 동탄점 수업 일정"/>
+<meta property="og:description" content="제과·제빵·바리스타 과정 개강 일정과 이달의 원데이 클래스"/>
+<link rel="icon" type="image/png" href="favicon.png"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500&display=swap"/>
+<style>
+:root{
+  --navy:#1e2235; --navy2:#2b3050; --gold:#a8834f; --gold2:#c4a175; --tan:#cbb69b;
+  --cream:#f6f0e7; --paper:#fbf8f3; --ink2:#3a3d4d; --mute:#8a8578; --line:#e4dacb;
+  --serif:'Playfair Display','Times New Roman',serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--paper);color:var(--navy);font-family:Pretendard,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select,textarea{font:inherit;color:inherit}
+a{color:inherit}
+img{display:block}
+
+.edit-bar{background:var(--gold);color:#fff;font-size:13px;font-weight:600;text-align:center;padding:6px}
+.hero{background:var(--navy);color:#fff;padding:calc(30px + env(safe-area-inset-top)) 20px 26px}
+.hero-in{max-width:960px;margin:0 auto;display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap}
+.hero .eng{font-family:var(--serif);font-size:clamp(34px,7vw,54px);line-height:1}
+.hero .eng .g{color:var(--gold2)}
+.hero .kr{font-size:15px;color:rgba(255,255,255,.75);margin-top:12px;line-height:1.6}
+.hero .kr b{color:#fff;font-size:17px}
+.hero .acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:700;border:1px solid var(--line);background:#fff;color:var(--navy);text-decoration:none;white-space:nowrap}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#fff}
+.btn.dark{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.ghost{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.3);color:#fff}
+.btn.sm{height:32px;padding:0 12px;font-size:13px}
+.btn.red{color:#c0392b;border-color:#f0c4bd}
+
+.wrap{max-width:960px;margin:0 auto;padding:22px 20px 60px}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:20px;position:sticky;top:0;z-index:40;background:var(--paper);padding:10px 0}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:40px;padding:0 18px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:15px;font-weight:700;color:var(--ink2)}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.updated{font-size:12.5px;color:var(--mute);margin:-8px 0 16px}
+
+.grp-title{display:flex;align-items:baseline;gap:10px;margin:28px 0 12px}
+.grp-title .e{font-family:var(--serif);color:var(--gold);letter-spacing:.2em;font-size:14px}
+.grp-title b{font-size:22px;font-weight:800}
+.course{background:#fff;border:1px solid var(--line);border-radius:16px;margin-bottom:14px;overflow:hidden}
+.course-h{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);background:var(--cream)}
+.course-h b{font-size:18px;font-weight:800}
+.course-h .cat{font-size:12.5px;color:var(--gold);font-weight:700}
+.course-h a{margin-left:auto;font-size:13px;font-weight:700;color:var(--gold);text-decoration:none;white-space:nowrap}
+.row{display:flex;align-items:center;gap:16px;padding:14px 18px;border-top:1px solid #f1ebe1}
+.row:first-of-type{border-top:none}
+.row.edit{cursor:pointer}
+.row.edit:hover{background:#fdfaf5}
+.row.past{opacity:.45}
+.date{flex:none;width:76px;text-align:center;border-right:1px solid var(--line);padding-right:14px}
+.date .m{font-size:12px;color:var(--mute);font-weight:700}
+.date .d{font-family:var(--serif);font-size:30px;line-height:1.05;color:var(--navy)}
+.date .w{font-size:12.5px;font-weight:700;color:var(--gold)}
+.info{flex:1;min-width:0}
+.info .t{font-size:16px;font-weight:800}
+.info .t .trk{display:inline-block;font-size:12px;font-weight:800;color:#fff;background:var(--navy2);border-radius:6px;padding:2px 7px;margin-right:6px;vertical-align:2px}
+.info .s{font-size:14px;color:var(--ink2);margin-top:3px;line-height:1.5}
+.info .n{font-size:13px;color:var(--mute);margin-top:2px}
+.badge{flex:none;font-size:13px;font-weight:800;padding:6px 12px;border-radius:999px;white-space:nowrap}
+.badge.open{background:#e7f3ea;color:#2e7d32}
+.badge.soon{background:#fff1e0;color:#c0631a}
+.badge.closed{background:#eee;color:#888}
+.badge.ing{background:#e8ecf7;color:#3b4a7a}
+.empty{background:#fff;border:1px dashed var(--tan);border-radius:16px;padding:40px 20px;text-align:center;color:var(--mute);line-height:1.7}
+
+.posters{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.poster{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
+.poster img{width:100%;height:auto;cursor:zoom-in}
+.poster .cap{padding:10px 14px;font-weight:800;display:flex;align-items:center;gap:8px}
+.poster .cap span{font-size:12.5px;color:var(--mute);font-weight:600}
+.poster .del{margin-left:auto}
+
+.contact{margin-top:34px;background:var(--navy);color:#fff;border-radius:16px;padding:22px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.contact .e{font-family:var(--serif);color:var(--gold2);letter-spacing:.2em;font-size:13px}
+.contact .k{font-size:14px;color:rgba(255,255,255,.75);margin-top:6px;line-height:1.6}
+
+.mbg{position:fixed;inset:0;z-index:300;background:rgba(30,34,53,.55);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:40px 16px}
+.modal{background:#fff;border-radius:18px;width:100%;max-width:560px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal .mh{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--line)}
+.modal .mh h3{font-size:18px;font-weight:800}
+.modal .mb{padding:18px 22px;display:flex;flex-direction:column;gap:14px}
+.modal .mf{display:flex;gap:8px;justify-content:space-between;padding:14px 22px;border-top:1px solid var(--line)}
+.fl label{display:block;font-size:13px;font-weight:700;color:var(--ink2);margin-bottom:6px}
+.fl input,.fl select,.fl textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px;outline:none;background:#fff}
+.fl input:focus,.fl select:focus,.fl textarea:focus{border-color:var(--gold)}
+.fl .sub{font-size:12px;color:var(--mute);margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lb{position:fixed;inset:0;z-index:400;background:rgba(10,12,20,.92);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
+.lb img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 20px;border-radius:999px;font-size:14px;font-weight:600;z-index:500}
+.loading{padding:60px 0;text-align:center;color:var(--mute)}
+@media (max-width:560px){
+  .row{gap:12px;padding:12px 14px;flex-wrap:wrap}
+  .date{width:62px;padding-right:10px}
+  .date .d{font-size:26px}
+  .badge{margin-left:74px}
+  .info{flex-basis:calc(100% - 80px)}
+  .two{grid-template-columns:1fr}
+  .course-h{padding:12px 14px}
+}
+</style>
+</head>
+<body>
+<div id="app"><div class="loading">불러오는 중…</div></div>
+<div id="layer"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp({
+  apiKey: "AIzaSyBfahEzsyZLB7GbD7Gf-u7jhtZ1PH7tgXU",
+  authDomain: "first-gallery-d7751.firebaseapp.com",
+  projectId: "first-gallery-d7751",
+  storageBucket: "first-gallery-d7751.firebasestorage.app",
+  messagingSenderId: "1038518171709",
+  appId: "1:1038518171709:web:6cf9105584d4820aed9254"
+});
+const db = firebase.firestore();
+const COL_C="curricula", COL_S="classSchedule", COL_O="onedayPosters";
+const EDIT = new URLSearchParams(location.search).has("edit");
+const POSTER_TOOL = "https://chaeum0129-cmd.github.io/onedayclass/";
+
+const st = { courses:[], rows:[], posters:[], ready:{c:false,s:false,o:false}, grp:"전체", showPast:false, draft:null };
+const $app=document.getElementById("app"), $layer=document.getElementById("layer");
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const toast = m => { const t=document.createElement("div"); t.className="toast"; t.textContent=m; document.body.appendChild(t); setTimeout(()=>t.remove(),2200); };
+const W = ["일","월","화","수","목","금","토"];
+const today = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+const parseD = s => { const [y,m,d]=(s||"").split("-").map(Number); return y?new Date(y,m-1,d):null; };
+const groupOf = c => c ? (c.group || (c.category==="바리스타"?"바리스타":"베이킹")) : "기타";
+const STATUS = {open:"모집중",soon:"마감임박",closed:"마감"};
+
+/* ── 데이터 ── */
+db.collection(COL_C).onSnapshot(s=>{ st.courses=s.docs.filter(d=>d.id!=="_meta").map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order??999)-(b.order??999)); st.ready.c=true; render(); });
+db.collection(COL_S).onSnapshot(s=>{ st.rows=s.docs.map(d=>({id:d.id,...d.data()})); st.ready.s=true; render(); },e=>{console.error(e);toast("일정을 불러오지 못했어요");});
+db.collection(COL_O).onSnapshot(s=>{ st.posters=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.month||"").localeCompare(b.month||"")); st.ready.o=true; render(); },e=>console.error(e));
+
+/* ── 화면 ── */
+function render(){
+  if(!(st.ready.c&&st.ready.s&&st.ready.o)) return;
+  const y=window.scrollY, t=today();
+  const visible = st.rows.filter(r=>EDIT&&st.showPast || (r.end||r.start||"")>=t || !r.start);
+  const byCourse = new Map();
+  visible.forEach(r=>{ const k=r.courseId||("_"+(r.courseName||"")); if(!byCourse.has(k)) byCourse.set(k,[]); byCourse.get(k).push(r); });
+  const courseList = [...byCourse.entries()].map(([k,rows])=>{
+    const c=st.courses.find(x=>x.id===k); return {k,c,name:c?c.name:(rows[0].courseName||"기타"),grp:groupOf(c),order:c?(c.order??999):9999,
+      rows:rows.sort((a,b)=>(a.start||"9").localeCompare(b.start||"9")||(a.ord||0)-(b.ord||0))};
+  }).sort((a,b)=>a.order-b.order);
+  const curMonth=t.slice(0,7);
+  const posters = st.posters.filter(p=>EDIT || (p.month||"")>=curMonth);
+
+  const groups=["베이킹","바리스타"].map(g=>({g,e:g==="베이킹"?"BAKING":"BARISTA",list:courseList.filter(x=>x.grp===g)}));
+  const other=courseList.filter(x=>x.grp!=="베이킹"&&x.grp!=="바리스타");
+  if(other.length) groups.push({g:"기타",e:"ETC",list:other});
+  const show = g => st.grp==="전체" || st.grp===g;
+
+  $app.innerHTML = `
+  ${EDIT?`<div class="edit-bar">관리 모드 — 일정 추가·수정, 원데이 포스터 올리기 (수강생에게는 <b>?edit=1</b> 없는 주소를 보내주세요)</div>`:''}
+  <header class="hero"><div class="hero-in">
+    <div>
+      <div class="eng">FIRST<br><span class="g">CLASS SCHEDULE</span></div>
+      <div class="kr"><b>퍼스트아카데미 동탄점 수업 일정</b><br>제과·제빵·바리스타 개강 일정과 이달의 원데이 클래스</div>
+    </div>
+    <div class="acts">
+      <a class="btn ghost" href="tel:031-8077-2432">📞 상담 031-8077-2432</a>
+      ${EDIT?`<button class="btn gold" data-act="copy">🔗 수강생용 링크 복사</button><a class="btn ghost" href="./">‹ 커리큘럼</a>`:''}
+    </div>
+  </div></header>
+  <div class="wrap">
+    <div class="chips">${["전체","베이킹","바리스타","원데이"].map(k=>`<button class="chip ${st.grp===k?'on':''}" data-act="grp" data-v="${k}">${k==="원데이"?"원데이 클래스":k}</button>`).join("")}</div>
+    ${EDIT?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      <button class="btn dark" data-act="add">＋ 개강 일정 추가</button>
+      <button class="btn" data-act="past">${st.showPast?'지난 일정 숨기기':'지난 일정도 보기'}</button>
+    </div>`:''}
+
+    ${st.grp!=="원데이" ? (groups.filter(x=>show(x.g)).map(x=>`
+      <div class="grp-title"><span class="e">${x.e}</span><b>${x.g}</b></div>
+      ${x.list.length ? x.list.map(courseHTML).join("") : `<div class="empty">지금 안내 중인 ${x.g} 개강 일정이 없어요.<br>상담 전화 주시면 다음 개강 일정을 알려드릴게요.</div>`}
+    `).join("")) : ''}
+
+    ${(st.grp==="전체"||st.grp==="원데이") ? `
+      <div class="grp-title"><span class="e">ONE DAY</span><b>이달의 원데이 클래스</b></div>
+      ${EDIT?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <button class="btn gold" data-act="poster">＋ 원데이 포스터 올리기</button>
+        <a class="btn" href="${POSTER_TOOL}" target="_blank" rel="noopener">🗓 포스터 생성기 열기</a>
+      </div>`:''}
+      ${posters.length ? `<div class="posters">${posters.map(p=>`<div class="poster">
+          <img src="${p.data}" alt="${esc(monthLabel(p.month))} 원데이 클래스" data-act="zoom"/>
+          <div class="cap">${esc(monthLabel(p.month))} 원데이 클래스${p.month<curMonth?'<span>(지난 달)</span>':''}
+            ${EDIT?`<button class="btn sm red del" data-act="del-poster" data-id="${p.id}">삭제</button>`:''}</div>
+        </div>`).join("")}</div>`
+        : `<div class="empty">원데이 클래스 일정은 준비 중이에요.${EDIT?'<br>포스터 생성기에서 JPG로 저장한 뒤 [원데이 포스터 올리기]로 올려주세요.':''}</div>`}
+    ` : ''}
+
+    <div class="contact">
+      <div><div class="e">FIRST BARISTA &amp; BAKING ACADEMY</div>
+        <div class="k">퍼스트아카데미 동탄점 · 경기 화성시 동탄오산로 86-7 프리미엄빌2 3층<br>동탄역 2번 출구 도보 5분 · 상담·수업 시 주차 무료</div></div>
+      <a class="btn gold" href="tel:031-8077-2432">📞 031-8077-2432</a>
+    </div>
+  </div>`;
+  window.scrollTo(0,y);
+}
+function monthLabel(m){ if(!m) return ""; const [y,mm]=m.split("-"); return `${+mm}월`; }
+function courseHTML(x){
+  const t=today();
+  return `<div class="course">
+    <div class="course-h"><b>${esc(x.name)}</b>${x.c&&x.c.category?`<span class="cat">${esc(x.c.category)}</span>`:''}
+      ${x.c?`<a href="./#/c/${encodeURIComponent(x.c.id)}">과정 자세히 ›</a>`:''}</div>
+    ${x.rows.map(r=>{
+      const d=parseD(r.start), past=(r.end||r.start||"9")<t, started=r.start&&r.start<=t&&!past;
+      const stt = past?"closed":(r.status||"open");
+      return `<div class="row ${EDIT?'edit':''} ${past?'past':''}" ${EDIT?`data-act="edit" data-id="${r.id}"`:''}>
+        <div class="date">${d?`<div class="m">${d.getMonth()+1}월</div><div class="d">${d.getDate()}</div><div class="w">${W[d.getDay()]}요일</div>`:`<div class="m">개강일</div><div class="d" style="font-size:18px">미정</div>`}</div>
+        <div class="info">
+          <div class="t">${r.track?`<span class="trk">${esc(r.track)}</span>`:''}${d?`${d.getMonth()+1}월 ${d.getDate()}일 개강`:'개강일 문의'}${r.end?` <span style="font-weight:600;color:var(--mute);font-size:14px">~ ${parseD(r.end).getMonth()+1}/${parseD(r.end).getDate()}</span>`:''}</div>
+          ${r.when?`<div class="s">${esc(r.when)}</div>`:''}
+          ${r.note?`<div class="n">${esc(r.note)}</div>`:''}
+        </div>
+        <span class="badge ${started&&stt!=="closed"?'ing':stt}">${past?'종료':started&&stt!=="closed"?'진행중':STATUS[stt]||'모집중'}</span>
+      </div>`;}).join("")}
+  </div>`;
+}
+
+/* ── 일정 편집 ── */
+function openEditor(r){
+  st.draft = r ? {...r} : {id:null,courseId:"",courseName:"",track:"",when:"",start:"",end:"",status:"open",note:""};
+  renderEditor();
+}
+function trackOptions(c){ return c&&Array.isArray(c.tracks)&&c.tracks.length ? c.tracks : [{name:"평일반"},{name:"주말반"}]; }
+function renderEditor(){
+  const d=st.draft, c=st.courses.find(x=>x.id===d.courseId);
+  const opt = g => st.courses.filter(x=>groupOf(x)===g).map(x=>`<option value="${esc(x.id)}" ${d.courseId===x.id?'selected':''}>${esc(x.name)}</option>`).join("");
+  $layer.innerHTML=`<div class="mbg" data-act="mbg"><div class="modal">
+    <div class="mh"><h3>${d.id?'개강 일정 수정':'개강 일정 추가'}</h3><button class="btn sm" data-act="close">✕</button></div>
+    <div class="mb">
+      <div class="fl"><label>과정</label><select id="f-course"><option value="">과정을 고르세요</option>
+        <optgroup label="베이킹">${opt("베이킹")}</optgroup><optgroup label="바리스타">${opt("바리스타")}</optgroup></select></div>
+      <div class="two">
+        <div class="fl"><label>반</label><input id="f-track" list="trk" value="${esc(d.track)}" placeholder="예: 평일반"/>
+          <datalist id="trk">${trackOptions(c).map(t=>`<option value="${esc(t.name)}">`).join("")}</datalist></div>
+        <div class="fl"><label>상태</label><select id="f-status">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}" ${d.status===k?'selected':''}>${v}</option>`).join("")}</select></div>
+      </div>
+      <div class="fl"><label>요일 · 시간</label><input id="f-when" value="${esc(d.when)}" placeholder="예: 화·목 19:00~22:00"/>
+        <div class="sub">과정과 반을 고르면 커리큘럼에 적힌 시간이 자동으로 들어가요. 필요하면 고쳐 쓰세요.</div></div>
+      <div class="two">
+        <div class="fl"><label>개강일</label><input id="f-start" type="date" value="${esc(d.start)}"/></div>
+        <div class="fl"><label>종료일 (선택)</label><input id="f-end" type="date" value="${esc(d.end)}"/></div>
+      </div>
+      <div class="fl"><label>메모 (선택)</label><input id="f-note" value="${esc(d.note)}" maxlength="60" placeholder="예: 잔여 2자리 · 재료비 포함"/></div>
+    </div>
+    <div class="mf">
+      ${d.id?`<button class="btn red" data-act="del">삭제</button>`:'<span></span>'}
+      <div style="display:flex;gap:8px">
+        ${d.id?`<button class="btn" data-act="dup">복사해서 새로</button>`:''}
+        <button class="btn" data-act="close">취소</button><button class="btn dark" data-act="save">저장</button>
+      </div>
+    </div>
+  </div></div>`;
+}
+function readDraft(){
+  const d=st.draft, q=i=>document.getElementById(i);
+  d.courseId=q("f-course").value; d.track=q("f-track").value.trim(); d.status=q("f-status").value;
+  d.when=q("f-when").value.trim(); d.start=q("f-start").value; d.end=q("f-end").value; d.note=q("f-note").value.trim();
+  const c=st.courses.find(x=>x.id===d.courseId); d.courseName=c?c.name:d.courseName;
+}
+function autoWhen(){
+  const d=st.draft, c=st.courses.find(x=>x.id===d.courseId); if(!c) return;
+  const t=(c.tracks||[]).find(x=>x.name===d.track) || ((c.tracks||[]).length===1?c.tracks[0]:null);
+  if(t&&t.when) document.getElementById("f-when").value=t.when.replace(/ \/ /g," · ");
+}
+document.addEventListener("change",e=>{
+  if(!st.draft) return;
+  if(e.target.id==="f-course"){ readDraft(); const c=st.courses.find(x=>x.id===st.draft.courseId);
+    if(c&&(c.tracks||[]).length&&!st.draft.track) st.draft.track=c.tracks[0].name; renderEditor(); autoWhen(); }
+  if(e.target.id==="f-track"){ readDraft(); autoWhen(); }
+});
+async function saveDraft(){
+  readDraft(); const d=st.draft;
+  if(!d.courseId){ toast("과정을 골라주세요"); return; }
+  const data={courseId:d.courseId,courseName:d.courseName,track:d.track,when:d.when,start:d.start,end:d.end,status:d.status,note:d.note,updatedTs:Date.now()};
+  try{
+    if(d.id) await db.collection(COL_S).doc(d.id).update(data); else await db.collection(COL_S).add({...data,ts:Date.now()});
+    $layer.innerHTML=""; st.draft=null; toast("저장했어요");
+  }catch(e){ console.error(e); toast("저장 실패: "+(e.code||e.message)); }
+}
+
+/* ── 원데이 포스터 ── */
+function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src;});}
+function readFile(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=e=>res(e.target.result);r.onerror=rej;r.readAsDataURL(f);});}
+async function compress(file){
+  const img=await loadImg(await readFile(file));
+  for(const [px,q] of [[1800,.85],[1600,.8],[1400,.75],[1200,.7],[1000,.65]]){
+    const sc=Math.min(1,px/Math.max(img.width,img.height)), cv=document.createElement("canvas");
+    cv.width=Math.round(img.width*sc); cv.height=Math.round(img.height*sc);
+    cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+    const data=cv.toDataURL("image/jpeg",q); if(data.length<950000) return data;
+  }
+  throw new Error("이미지가 너무 커요");
+}
+function openPoster(){
+  const t=today().slice(0,7);
+  $layer.innerHTML=`<div class="mbg" data-act="mbg"><div class="modal">
+    <div class="mh"><h3>원데이 포스터 올리기</h3><button class="btn sm" data-act="close">✕</button></div>
+    <div class="mb">
+      <div class="fl"><label>몇 월 일정인가요?</label><input id="p-month" type="month" value="${t}"/></div>
+      <div class="fl"><label>포스터 이미지</label><input id="p-file" type="file" accept="image/*"/>
+        <div class="sub">포스터 생성기에서 [JPG 저장]한 파일을 고르세요. 같은 달 포스터를 다시 올리면 새 것으로 바뀌어요.</div></div>
+    </div>
+    <div class="mf"><span></span><div style="display:flex;gap:8px"><button class="btn" data-act="close">취소</button><button class="btn gold" data-act="poster-save">올리기</button></div></div>
+  </div></div>`;
+}
+async function savePoster(btn){
+  const m=document.getElementById("p-month").value, f=document.getElementById("p-file").files[0];
+  if(!m||!f){ toast("월과 이미지를 골라주세요"); return; }
+  btn.disabled=true; btn.textContent="올리는 중…";
+  try{
+    const data=await compress(f);
+    await db.collection(COL_O).doc(m).set({month:m,data,ts:Date.now()});   // 한 달에 포스터 1장
+    $layer.innerHTML=""; toast(`${monthLabel(m)} 포스터를 올렸어요`);
+  }catch(e){ console.error(e); toast("올리기 실패: "+(e.code||e.message)); btn.disabled=false; btn.textContent="올리기"; }
+}
+
+/* ── 이벤트 ── */
+document.addEventListener("click",async e=>{
+  const el=e.target.closest("[data-act]"); if(!el) return;
+  const a=el.dataset.act;
+  if(a==="mbg"&&e.target!==el) return;
+  switch(a){
+    case "grp": st.grp=el.dataset.v; render(); break;
+    case "past": st.showPast=!st.showPast; render(); break;
+    case "add": openEditor(null); break;
+    case "edit": openEditor(st.rows.find(r=>r.id===el.dataset.id)); break;
+    case "dup": readDraft(); st.draft={...st.draft,id:null,start:"",end:""}; renderEditor(); toast("개강일만 바꿔서 저장하세요"); break;
+    case "save": saveDraft(); break;
+    case "del": if(confirm("이 개강 일정을 지울까요?")){ await db.collection(COL_S).doc(st.draft.id).delete(); $layer.innerHTML=""; st.draft=null; toast("지웠어요"); } break;
+    case "mbg": case "close": $layer.innerHTML=""; st.draft=null; break;
+    case "poster": openPoster(); break;
+    case "poster-save": savePoster(el); break;
+    case "del-poster": if(confirm("이 포스터를 지울까요?")){ await db.collection(COL_O).doc(el.dataset.id).delete(); toast("지웠어요"); } break;
+    case "zoom": $layer.innerHTML=`<div class="lb" data-act="close"><img src="${el.src}" alt=""/></div>`; break;
+    case "copy": {
+      const url=location.origin+location.pathname;
+      try{ await navigator.clipboard.writeText(url); toast("수강생용 링크를 복사했어요"); }
+      catch(_){ prompt("이 주소를 복사해서 보내주세요", url); }
+      break; }
+  }
+});
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ $layer.innerHTML=""; st.draft=null; } });
+</script>
+</body>
+</html>

@@ -800,6 +800,7 @@ function topbar(){
     ${c ? `<button class="back" data-act="home">‹ 전체 과정</button>` : `<img class="logo" src="${LOGO}" alt="퍼스트아카데미"/>`}
     <div class="sp"></div>
     <span class="brand">FIRST BARISTA &amp; BAKING ACADEMY</span>
+    <a class="pill sm" href="schedule.html${st.editing?'?edit=1':''}" style="text-decoration:none">📅 수업 일정</a>
     <button class="pill sm ${st.editing?'gold':''}" data-act="toggle-edit">${st.editing?'✓ 편집 완료':'✎ 편집'}</button>
   </div></div>`;
 }
