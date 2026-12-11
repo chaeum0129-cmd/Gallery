@@ -155,7 +155,7 @@ function render(){
   const byCourse = new Map();
   visible.forEach(r=>{ const k=r.courseId||("_"+(r.courseName||"")); if(!byCourse.has(k)) byCourse.set(k,[]); byCourse.get(k).push(r); });
   const courseList = [...byCourse.entries()].map(([k,rows])=>{
-    const c=st.courses.find(x=>x.id===k); return {k,c,name:c?c.name:(rows[0].courseName||"기타"),grp:groupOf(c),order:c?(c.order??999):9999,
+    const c=st.courses.find(x=>x.id===k); return {k,c,name:c?c.name:(rows[0].courseName||"기타"),grp:c?groupOf(c):(rows[0].group||"기타"),order:c?(c.order??999):9999,
       rows:rows.sort((a,b)=>(a.start||"9").localeCompare(b.start||"9")||(a.ord||0)-(b.ord||0))};
   }).sort((a,b)=>a.order-b.order);
   const curMonth=t.slice(0,7);
@@ -235,7 +235,8 @@ function courseHTML(x){
 
 /* ── 일정 편집 ── */
 function openEditor(r){
-  st.draft = r ? {...r} : {id:null,courseId:"",courseName:"",track:"",when:"",start:"",end:"",status:"open",note:""};
+  st.draft = r ? {...r} : {id:null,courseId:"",courseName:"",group:"베이킹",track:"",when:"",start:"",end:"",status:"open",note:"",mkcur:true};
+  if(r && !st.courses.some(x=>x.id===r.courseId)){ st.draft.courseId="__new"; st.draft.mkcur=false; }
   renderEditor();
 }
 function trackOptions(c){ return c&&Array.isArray(c.tracks)&&c.tracks.length ? c.tracks : [{name:"평일반"},{name:"주말반"}]; }
@@ -246,7 +247,13 @@ function renderEditor(){
     <div class="mh"><h3>${d.id?'개강 일정 수정':'개강 일정 추가'}</h3><button class="btn sm" data-act="close">✕</button></div>
     <div class="mb">
       <div class="fl"><label>과정</label><select id="f-course"><option value="">과정을 고르세요</option>
-        <optgroup label="베이킹">${opt("베이킹")}</optgroup><optgroup label="바리스타">${opt("바리스타")}</optgroup></select></div>
+        <optgroup label="베이킹">${opt("베이킹")}</optgroup><optgroup label="바리스타">${opt("바리스타")}</optgroup>
+        <option value="__new" ${d.courseId==="__new"?'selected':''}>＋ 새 과정 직접 입력</option></select></div>
+      ${d.courseId==="__new"?`<div class="two">
+        <div class="fl"><label>새 과정 이름</label><input id="f-newname" value="${esc(d.courseName)}" placeholder="예: 원데이 케이크 클래스"/></div>
+        <div class="fl"><label>그룹</label><select id="f-newgrp">${["베이킹","바리스타"].map(g=>`<option ${d.group===g?'selected':''}>${g}</option>`).join("")}</select></div>
+      </div>
+      ${d.id?'':`<label style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600"><input id="f-mkcur" type="checkbox" ${d.mkcur?'checked':''} style="width:18px;height:18px"/>커리큘럼 사이트에도 이 과정 만들기 <span style="color:var(--mute);font-weight:500;font-size:12.5px">(수업 구성은 나중에 커리큘럼 편집에서)</span></label>`}`:''}
       <div class="two">
         <div class="fl"><label>반</label><input id="f-track" list="trk" value="${esc(d.track)}" placeholder="예: 평일반"/>
           <datalist id="trk">${trackOptions(c).map(t=>`<option value="${esc(t.name)}">`).join("")}</datalist></div>
@@ -274,6 +281,7 @@ function readDraft(){
   d.courseId=q("f-course").value; d.track=q("f-track").value.trim(); d.status=q("f-status").value;
   d.when=q("f-when").value.trim(); d.start=q("f-start").value; d.end=q("f-end").value; d.note=q("f-note").value.trim();
   const c=st.courses.find(x=>x.id===d.courseId); d.courseName=c?c.name:d.courseName;
+  if(d.courseId==="__new"){ d.courseName=(q("f-newname")?.value||"").trim(); d.group=q("f-newgrp")?.value||d.group; if(q("f-mkcur")) d.mkcur=q("f-mkcur").checked; }
 }
 function autoWhen(){
   const d=st.draft, c=st.courses.find(x=>x.id===d.courseId); if(!c) return;
@@ -282,14 +290,25 @@ function autoWhen(){
 }
 document.addEventListener("change",e=>{
   if(!st.draft) return;
-  if(e.target.id==="f-course"){ readDraft(); const c=st.courses.find(x=>x.id===st.draft.courseId);
+  if(e.target.id==="f-course"){ readDraft(); if(st.draft.courseId==="__new"){ renderEditor(); return; } const c=st.courses.find(x=>x.id===st.draft.courseId);
     if(c&&(c.tracks||[]).length&&!st.draft.track) st.draft.track=c.tracks[0].name; renderEditor(); autoWhen(); }
   if(e.target.id==="f-track"){ readDraft(); autoWhen(); }
 });
 async function saveDraft(){
   readDraft(); const d=st.draft;
   if(!d.courseId){ toast("과정을 골라주세요"); return; }
-  const data={courseId:d.courseId,courseName:d.courseName,track:d.track,when:d.when,start:d.start,end:d.end,status:d.status,note:d.note,updatedTs:Date.now()};
+  if(d.courseId==="__new" && !d.courseName){ toast("새 과정 이름을 적어주세요"); return; }
+  let courseId=d.courseId;
+  if(courseId==="__new"){
+    courseId="";
+    if(d.mkcur && !d.id){   // 커리큘럼 사이트에도 빈 과정 만들기
+      const order=Math.max(0,...st.courses.map(x=>x.order??0))+1;
+      const ref=await db.collection(COL_C).add({name:d.courseName,group:d.group,category:"",order,unit:"회차",icon:d.group==="바리스타"?"☕":"🥖",
+        summary:"",career:"",sessions:[],extras:[],tracks:[],photoCount:0,cover:null,coverPhotoId:null,updatedTs:Date.now()});
+      courseId=ref.id;
+    }
+  }
+  const data={courseId,group:courseId?"":d.group,courseName:d.courseName,track:d.track,when:d.when,start:d.start,end:d.end,status:d.status,note:d.note,updatedTs:Date.now()};
   try{
     if(d.id) await db.collection(COL_S).doc(d.id).update(data); else await db.collection(COL_S).add({...data,ts:Date.now()});
     $layer.innerHTML=""; st.draft=null; toast("저장했어요");
