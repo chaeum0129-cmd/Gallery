@@ -122,20 +122,18 @@ img{display:block}
 .mp .h .k{text-align:right}
 .mp .h .k .m{font-size:22pt;font-weight:800;letter-spacing:-.02em}
 .mp .h .k .gname{font-size:11pt;font-weight:700;color:var(--gold)}
-.mp table.cal{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:4mm}
-.mp .cal th{font-size:9.5pt;font-weight:800;padding:1.6mm 0;background:var(--navy);color:#fff}
-.mp .cal th.sun{color:#ffb4a8}.mp .cal th.sat{color:#b8c8ff}
-.mp .cal td{border:.3mm solid var(--line);vertical-align:top;height:24mm;padding:1.2mm 1.4mm}
-.mp .cal td.out{background:#f7f4ef}
-.mp .cal .dn{font-size:9.5pt;font-weight:800}
-.mp .cal .sun .dn{color:#c0392b}.mp .cal .sat .dn{color:#1565c0}
-.mp .cal .ev{margin-top:.8mm;background:var(--cream);border-left:1mm solid var(--gold);border-radius:.8mm;padding:.6mm 1.2mm;font-size:7.6pt;line-height:1.3}
-.mp .cal .ev b{display:block;font-size:8pt}
-.mp .lt{margin-top:5mm;font-size:11pt;font-weight:800;display:flex;align-items:baseline;gap:3mm}
-.mp .lt .e{font-family:var(--serif);color:var(--gold);letter-spacing:.18em;font-size:10pt;font-weight:400}
-.mp table.lst{width:100%;border-collapse:collapse;margin-top:2mm;font-size:9.5pt}
-.mp .lst th{background:var(--cream);font-weight:800;padding:1.8mm 2mm;text-align:left;border-bottom:.4mm solid var(--tan)}
-.mp .lst td{padding:1.8mm 2mm;border-bottom:.3mm solid var(--line)}
+.mp .sec{margin-top:7mm}
+.mp .lt{font-size:15pt;font-weight:800;display:flex;align-items:baseline;gap:3mm}
+.mp .lt .e{font-family:var(--serif);color:var(--gold);letter-spacing:.2em;font-size:11pt;font-weight:400}
+.mp table.lst{width:100%;border-collapse:collapse;margin-top:2.5mm;font-size:11pt;table-layout:fixed}
+.mp .lst th{background:var(--navy);color:#fff;font-weight:700;font-size:10pt;padding:2.2mm 2.5mm;text-align:left}
+.mp .lst td{padding:2.6mm 2.5mm;border-bottom:.3mm solid var(--line);vertical-align:middle;line-height:1.4}
+.mp .lst tr.first td{border-top:.4mm solid var(--tan)}
+.mp .lst td.cn{font-weight:800;font-size:12pt;background:var(--cream);border-right:.3mm solid var(--line)}
+.mp .lst td.dt{font-weight:800}
+.mp .lst td.nt{font-size:9.5pt;color:var(--mute)}
+.mp .lst td.stt{white-space:nowrap;font-weight:800}
+.mp .lst .s-open{color:#2e7d32}.mp .lst .s-soon{color:#c0631a}.mp .lst .s-closed{color:#888}
 .mp .lst .st{font-weight:800}
 .mp .none{margin-top:3mm;padding:6mm;text-align:center;color:var(--mute);border:.3mm dashed var(--tan);border-radius:2mm;font-size:10pt}
 .mp .grow{flex:1 1 0}
@@ -224,8 +222,7 @@ function render(){
       <button class="btn" data-act="past">${st.showPast?'지난 일정 숨기기':'지난 일정도 보기'}</button>
       <span style="flex:1"></span>
       <input id="pm-month" type="month" value="${st.pmonth||nextMonth()}" style="height:40px;border:1px solid var(--line);border-radius:999px;padding:0 14px;background:#fff" title="인쇄할 달"/>
-      <button class="btn" data-act="mprint" data-g="베이킹">🖨 베이킹 월 일정표</button>
-      <button class="btn" data-act="mprint" data-g="바리스타">🖨 바리스타 월 일정표</button>
+      <button class="btn dark" data-act="mprint">🖨 월 일정표 인쇄</button>
     </div>`:''}
 
     ${st.grp!=="원데이" ? (groups.filter(x=>show(x.g)).map(x=>`
@@ -400,37 +397,39 @@ async function savePoster(btn){
 function nextMonth(){ const d=new Date(); d.setDate(1); if(new Date().getDate()>20) d.setMonth(d.getMonth()+1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; }
 function rowGroup(r){ const c=st.courses.find(x=>x.id===r.courseId); return c?groupOf(c):(r.group||"기타"); }
 function rowName(r){ const c=st.courses.find(x=>x.id===r.courseId); return c?c.name:(r.courseName||""); }
-async function printMonth(group){
+async function printMonth(){
   const ym=document.getElementById("pm-month")?.value || nextMonth(); st.pmonth=ym;
   const [Y,M]=ym.split("-").map(Number);
-  const rows=st.rows.filter(r=>rowGroup(r)===group && (r.start||"").startsWith(ym))
-    .sort((a,b)=>(a.start||"").localeCompare(b.start||"") || rowName(a).localeCompare(rowName(b)));
-  const byDay={}; rows.forEach(r=>{ const d=+r.start.slice(8,10); (byDay[d]=byDay[d]||[]).push(r); });
-  const first=new Date(Y,M-1,1).getDay(), days=new Date(Y,M,0).getDate();
-  const cells=[]; for(let i=0;i<first;i++) cells.push(null); for(let d=1;d<=days;d++) cells.push(d); while(cells.length%7) cells.push(null);
-  const weeks=[]; for(let i=0;i<cells.length;i+=7) weeks.push(cells.slice(i,i+7));
-  const cls=i=>i===0?"sun":i===6?"sat":"";
-  const evHTML=r=>`<div class="ev"><b>${esc(rowName(r))}</b>${r.track?esc(r.track)+" · ":""}개강${r.when?`<br>${esc(r.when.split(/ · | \/ /)[0])}`:''}</div>`;
+  const inMonth=st.rows.filter(r=>(r.start||"").startsWith(ym));
+  const order=r=>{ const c=st.courses.find(x=>x.id===r.courseId); return c?(c.order??999):9999; };
+  const section=g=>{
+    const rows=inMonth.filter(r=>rowGroup(r)===g);
+    const by=new Map(); rows.forEach(r=>{ const k=r.courseId||("_"+rowName(r)); if(!by.has(k)) by.set(k,[]); by.get(k).push(r); });
+    const groups=[...by.values()].map(rs=>rs.sort((a,b)=>(a.start||"").localeCompare(b.start||""))).sort((a,b)=>order(a[0])-order(b[0])||rowName(a[0]).localeCompare(rowName(b[0])));
+    const body = groups.map(rs=>rs.map((r,i)=>{ const d=parseD(r.start);
+      return `<tr class="${i===0?'first':''}">${i===0?`<td class="cn" rowspan="${rs.length}">${esc(rowName(r))}</td>`:''}
+        <td>${esc(r.track||"—")}</td><td>${esc(r.when||"")}</td>
+        <td class="dt">${d.getMonth()+1}월 ${d.getDate()}일 (${W[d.getDay()]})</td>
+        <td class="stt s-${r.status||'open'}">${STATUS[r.status]||"모집중"}</td>
+        <td class="nt">${esc(r.note||"")}</td></tr>`; }).join("")).join("");
+    return `<div class="sec"><div class="lt"><span class="e">${g==="베이킹"?"BAKING":"BARISTA"}</span>${g}</div>
+      ${rows.length?`<table class="lst"><thead><tr><th style="width:21%">과정</th><th style="width:10%">반</th><th>요일 · 시간</th><th style="width:17%">개강일</th><th style="width:12%">상태</th><th style="width:13%">비고</th></tr></thead><tbody>${body}</tbody></table>`
+        :`<div class="none">${M}월 ${g} 개강 일정이 아직 없어요.</div>`}</div>`;
+  };
   document.getElementById("print").innerHTML=`<div class="mp"><div class="mpi" id="mpi">
     <div class="h">
       <div class="e">FIRST<br><span class="g">CLASS SCHEDULE</span></div>
-      <div class="k"><div class="gname">퍼스트아카데미 동탄점 · ${esc(group)} 과정</div><div class="m">${Y}년 ${M}월 개강 일정</div></div>
+      <div class="k"><div class="gname">퍼스트아카데미 동탄점</div><div class="m">${Y}년 ${M}월 개강 일정</div></div>
     </div>
-    <table class="cal"><thead><tr>${W.map((w,i)=>`<th class="${cls(i)}">${w}</th>`).join("")}</tr></thead>
-      <tbody>${weeks.map(wk=>`<tr>${wk.map((d,i)=>d?`<td class="${cls(i)}"><div class="dn">${d}</div>${(byDay[d]||[]).map(evHTML).join("")}</td>`:`<td class="out"></td>`).join("")}</tr>`).join("")}</tbody></table>
-    <div class="lt"><span class="e">LIST</span>${M}월 개강 과정 안내</div>
-    ${rows.length?`<table class="lst"><thead><tr><th style="width:22%">개강일</th><th>과정</th><th style="width:13%">반</th><th style="width:30%">요일 · 시간</th><th style="width:12%">상태</th></tr></thead>
-      <tbody>${rows.map(r=>{const d=parseD(r.start);return `<tr><td><b>${d.getMonth()+1}월 ${d.getDate()}일 (${W[d.getDay()]})</b></td><td><b>${esc(rowName(r))}</b>${r.note?`<br><span style="color:var(--mute);font-size:8.5pt">${esc(r.note)}</span>`:''}</td><td>${esc(r.track||"")}</td><td>${esc(r.when||"")}</td><td class="st">${STATUS[r.status]||"모집중"}</td></tr>`;}).join("")}</tbody></table>`
-      :`<div class="none">${M}월 ${esc(group)} 개강 일정이 아직 없어요.</div>`}
+    ${section("베이킹")}${section("바리스타")}
     <div class="grow"></div>
     <div class="f"><span class="e">FIRST BARISTA &amp; BAKING ACADEMY</span>
       <span class="k">상담 031-8077-2432 · 경기 화성시 동탄오산로 86-7 프리미엄빌2 3층<br>동탄역 2번 출구 도보 5분 · 화성오산교육지원청 제3893호</span></div>
   </div></div>`;
-  // 한 장에 맞추기: 넘치면 비율대로 축소
   const box=document.getElementById("print"); box.classList.add("measure");
   if(document.fonts&&document.fonts.ready) await document.fonts.ready;
   const mpi=document.getElementById("mpi"), mm=mpi.parentElement.offsetWidth/190, H=277*mm;
-  Object.assign(mpi.style,{width:"190mm",minHeight:"277mm",transform:"none"});
+  Object.assign(mpi.style,{width:"190mm",minHeight:"0",height:"auto",transform:"none"});
   const h=mpi.offsetHeight, z=h>H?Math.floor(H/h*1000)/1000:1;
   Object.assign(mpi.style,{width:(190/z)+"mm",minHeight:(277/z)+"mm",height:(277/z)+"mm",transform:`scale(${z})`});
   box.classList.remove("measure");
@@ -456,7 +455,7 @@ document.addEventListener("click",async e=>{
     case "poster-save": savePoster(el); break;
     case "del-poster": if(confirm("이 포스터를 지울까요?")){ await db.collection(COL_O).doc(el.dataset.id).delete(); toast("지웠어요"); } break;
     case "zoom": $layer.innerHTML=`<div class="lb" data-act="close"><img src="${el.src}" alt=""/></div>`; break;
-    case "mprint": printMonth(el.dataset.g); break;
+    case "mprint": printMonth(); break;
     case "copy": {
       const url=location.origin+location.pathname;
       try{ await navigator.clipboard.writeText(url); toast("수강생용 링크를 복사했어요"); }
