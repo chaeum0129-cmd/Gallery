@@ -110,11 +110,50 @@ img{display:block}
   .two{grid-template-columns:1fr}
   .course-h{padding:12px 14px}
 }
+
+/* ───── 월 일정표 인쇄 (A4 한 장) ───── */
+#print{display:none}
+#print.measure{display:block;position:absolute;left:-10000px;top:0}
+.mp{width:190mm;height:277mm;overflow:hidden;font-family:Pretendard,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:var(--navy);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.mpi{display:flex;flex-direction:column;transform-origin:top left}
+.mp .h{display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:3mm;border-bottom:.4mm solid var(--line)}
+.mp .h .e{font-family:var(--serif);font-size:24pt;line-height:1}
+.mp .h .e .g{color:var(--gold)}
+.mp .h .k{text-align:right}
+.mp .h .k .m{font-size:22pt;font-weight:800;letter-spacing:-.02em}
+.mp .h .k .gname{font-size:11pt;font-weight:700;color:var(--gold)}
+.mp table.cal{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:4mm}
+.mp .cal th{font-size:9.5pt;font-weight:800;padding:1.6mm 0;background:var(--navy);color:#fff}
+.mp .cal th.sun{color:#ffb4a8}.mp .cal th.sat{color:#b8c8ff}
+.mp .cal td{border:.3mm solid var(--line);vertical-align:top;height:24mm;padding:1.2mm 1.4mm}
+.mp .cal td.out{background:#f7f4ef}
+.mp .cal .dn{font-size:9.5pt;font-weight:800}
+.mp .cal .sun .dn{color:#c0392b}.mp .cal .sat .dn{color:#1565c0}
+.mp .cal .ev{margin-top:.8mm;background:var(--cream);border-left:1mm solid var(--gold);border-radius:.8mm;padding:.6mm 1.2mm;font-size:7.6pt;line-height:1.3}
+.mp .cal .ev b{display:block;font-size:8pt}
+.mp .lt{margin-top:5mm;font-size:11pt;font-weight:800;display:flex;align-items:baseline;gap:3mm}
+.mp .lt .e{font-family:var(--serif);color:var(--gold);letter-spacing:.18em;font-size:10pt;font-weight:400}
+.mp table.lst{width:100%;border-collapse:collapse;margin-top:2mm;font-size:9.5pt}
+.mp .lst th{background:var(--cream);font-weight:800;padding:1.8mm 2mm;text-align:left;border-bottom:.4mm solid var(--tan)}
+.mp .lst td{padding:1.8mm 2mm;border-bottom:.3mm solid var(--line)}
+.mp .lst .st{font-weight:800}
+.mp .none{margin-top:3mm;padding:6mm;text-align:center;color:var(--mute);border:.3mm dashed var(--tan);border-radius:2mm;font-size:10pt}
+.mp .grow{flex:1 1 0}
+.mp .f{margin-top:5mm;background:var(--navy);color:var(--gold2);border-radius:2mm;padding:4mm 6mm;display:flex;justify-content:space-between;align-items:center}
+.mp .f .e{font-family:var(--serif);letter-spacing:.2em;font-size:10pt}
+.mp .f .k{font-size:9pt;color:rgba(255,255,255,.8);text-align:right;line-height:1.5}
+@page{size:A4;margin:10mm}
+@media print{
+  html,body{background:#fff!important}
+  body>*:not(#print){display:none!important}
+  #print{display:block!important;position:static!important}
+}
 </style>
 </head>
 <body>
 <div id="app"><div class="loading">불러오는 중…</div></div>
 <div id="layer"></div>
+<div id="print"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
@@ -183,6 +222,10 @@ function render(){
     ${EDIT?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
       <button class="btn dark" data-act="add">＋ 개강 일정 추가</button>
       <button class="btn" data-act="past">${st.showPast?'지난 일정 숨기기':'지난 일정도 보기'}</button>
+      <span style="flex:1"></span>
+      <input id="pm-month" type="month" value="${st.pmonth||nextMonth()}" style="height:40px;border:1px solid var(--line);border-radius:999px;padding:0 14px;background:#fff" title="인쇄할 달"/>
+      <button class="btn" data-act="mprint" data-g="베이킹">🖨 베이킹 월 일정표</button>
+      <button class="btn" data-act="mprint" data-g="바리스타">🖨 바리스타 월 일정표</button>
     </div>`:''}
 
     ${st.grp!=="원데이" ? (groups.filter(x=>show(x.g)).map(x=>`
@@ -289,6 +332,7 @@ function autoWhen(){
   if(t&&t.when) document.getElementById("f-when").value=t.when.replace(/ \/ /g," · ");
 }
 document.addEventListener("change",e=>{
+  if(e.target.id==="pm-month"){ st.pmonth=e.target.value; return; }
   if(!st.draft) return;
   if(e.target.id==="f-course"){ readDraft(); if(st.draft.courseId==="__new"){ renderEditor(); return; } const c=st.courses.find(x=>x.id===st.draft.courseId);
     if(c&&(c.tracks||[]).length&&!st.draft.track) st.draft.track=c.tracks[0].name; renderEditor(); autoWhen(); }
@@ -351,6 +395,49 @@ async function savePoster(btn){
   }catch(e){ console.error(e); toast("올리기 실패: "+(e.code||e.message)); btn.disabled=false; btn.textContent="올리기"; }
 }
 
+
+/* ───── 월 일정표 인쇄 ───── */
+function nextMonth(){ const d=new Date(); d.setDate(1); if(new Date().getDate()>20) d.setMonth(d.getMonth()+1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; }
+function rowGroup(r){ const c=st.courses.find(x=>x.id===r.courseId); return c?groupOf(c):(r.group||"기타"); }
+function rowName(r){ const c=st.courses.find(x=>x.id===r.courseId); return c?c.name:(r.courseName||""); }
+async function printMonth(group){
+  const ym=document.getElementById("pm-month")?.value || nextMonth(); st.pmonth=ym;
+  const [Y,M]=ym.split("-").map(Number);
+  const rows=st.rows.filter(r=>rowGroup(r)===group && (r.start||"").startsWith(ym))
+    .sort((a,b)=>(a.start||"").localeCompare(b.start||"") || rowName(a).localeCompare(rowName(b)));
+  const byDay={}; rows.forEach(r=>{ const d=+r.start.slice(8,10); (byDay[d]=byDay[d]||[]).push(r); });
+  const first=new Date(Y,M-1,1).getDay(), days=new Date(Y,M,0).getDate();
+  const cells=[]; for(let i=0;i<first;i++) cells.push(null); for(let d=1;d<=days;d++) cells.push(d); while(cells.length%7) cells.push(null);
+  const weeks=[]; for(let i=0;i<cells.length;i+=7) weeks.push(cells.slice(i,i+7));
+  const cls=i=>i===0?"sun":i===6?"sat":"";
+  const evHTML=r=>`<div class="ev"><b>${esc(rowName(r))}</b>${r.track?esc(r.track)+" · ":""}개강${r.when?`<br>${esc(r.when.split(/ · | \/ /)[0])}`:''}</div>`;
+  document.getElementById("print").innerHTML=`<div class="mp"><div class="mpi" id="mpi">
+    <div class="h">
+      <div class="e">FIRST<br><span class="g">CLASS SCHEDULE</span></div>
+      <div class="k"><div class="gname">퍼스트아카데미 동탄점 · ${esc(group)} 과정</div><div class="m">${Y}년 ${M}월 개강 일정</div></div>
+    </div>
+    <table class="cal"><thead><tr>${W.map((w,i)=>`<th class="${cls(i)}">${w}</th>`).join("")}</tr></thead>
+      <tbody>${weeks.map(wk=>`<tr>${wk.map((d,i)=>d?`<td class="${cls(i)}"><div class="dn">${d}</div>${(byDay[d]||[]).map(evHTML).join("")}</td>`:`<td class="out"></td>`).join("")}</tr>`).join("")}</tbody></table>
+    <div class="lt"><span class="e">LIST</span>${M}월 개강 과정 안내</div>
+    ${rows.length?`<table class="lst"><thead><tr><th style="width:22%">개강일</th><th>과정</th><th style="width:13%">반</th><th style="width:30%">요일 · 시간</th><th style="width:12%">상태</th></tr></thead>
+      <tbody>${rows.map(r=>{const d=parseD(r.start);return `<tr><td><b>${d.getMonth()+1}월 ${d.getDate()}일 (${W[d.getDay()]})</b></td><td><b>${esc(rowName(r))}</b>${r.note?`<br><span style="color:var(--mute);font-size:8.5pt">${esc(r.note)}</span>`:''}</td><td>${esc(r.track||"")}</td><td>${esc(r.when||"")}</td><td class="st">${STATUS[r.status]||"모집중"}</td></tr>`;}).join("")}</tbody></table>`
+      :`<div class="none">${M}월 ${esc(group)} 개강 일정이 아직 없어요.</div>`}
+    <div class="grow"></div>
+    <div class="f"><span class="e">FIRST BARISTA &amp; BAKING ACADEMY</span>
+      <span class="k">상담 031-8077-2432 · 경기 화성시 동탄오산로 86-7 프리미엄빌2 3층<br>동탄역 2번 출구 도보 5분 · 화성오산교육지원청 제3893호</span></div>
+  </div></div>`;
+  // 한 장에 맞추기: 넘치면 비율대로 축소
+  const box=document.getElementById("print"); box.classList.add("measure");
+  if(document.fonts&&document.fonts.ready) await document.fonts.ready;
+  const mpi=document.getElementById("mpi"), mm=mpi.parentElement.offsetWidth/190, H=277*mm;
+  Object.assign(mpi.style,{width:"190mm",minHeight:"277mm",transform:"none"});
+  const h=mpi.offsetHeight, z=h>H?Math.floor(H/h*1000)/1000:1;
+  Object.assign(mpi.style,{width:(190/z)+"mm",minHeight:(277/z)+"mm",height:(277/z)+"mm",transform:`scale(${z})`});
+  box.classList.remove("measure");
+  window.print();
+}
+window.addEventListener("afterprint",()=>{ const p=document.getElementById("print"); if(p) p.innerHTML=""; });
+
 /* ── 이벤트 ── */
 document.addEventListener("click",async e=>{
   const el=e.target.closest("[data-act]"); if(!el) return;
@@ -369,6 +456,7 @@ document.addEventListener("click",async e=>{
     case "poster-save": savePoster(el); break;
     case "del-poster": if(confirm("이 포스터를 지울까요?")){ await db.collection(COL_O).doc(el.dataset.id).delete(); toast("지웠어요"); } break;
     case "zoom": $layer.innerHTML=`<div class="lb" data-act="close"><img src="${el.src}" alt=""/></div>`; break;
+    case "mprint": printMonth(el.dataset.g); break;
     case "copy": {
       const url=location.origin+location.pathname;
       try{ await navigator.clipboard.writeText(url); toast("수강생용 링크를 복사했어요"); }
