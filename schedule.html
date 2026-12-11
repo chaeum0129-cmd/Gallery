@@ -243,7 +243,7 @@ function render(){
     </div>
     <div class="acts">
       <a class="btn ghost" href="tel:031-8077-2432">📞 상담 031-8077-2432</a>
-      ${EDIT?`<button class="btn gold" data-act="copy">🔗 수강생용 링크 복사</button><a class="btn ghost" href="./">‹ 커리큘럼</a>`:''}
+      ${EDIT?`<button class="btn gold" data-act="copy">🔗 수강생용 링크 복사</button><a class="btn ghost" href="./?edit=1">‹ 커리큘럼</a>`:''}
     </div>
   </div></header>
   <div class="wrap">
@@ -290,7 +290,7 @@ function courseHTML(x){
   const t=today();
   return `<div class="course">
     <div class="course-h"><b>${esc(x.name)}</b>${x.c&&x.c.category?`<span class="cat">${esc(x.c.category)}</span>`:''}
-      ${x.c?`<a href="./#/c/${encodeURIComponent(x.c.id)}">과정 자세히 ›</a>`:''}</div>
+      ${x.c?`<a href="./${EDIT?"?edit=1":""}#/c/${encodeURIComponent(x.c.id)}">과정 자세히 ›</a>`:''}</div>
     ${x.rows.map(r=>{
       const d=parseD(r.start), past=(r.end||r.start||"9")<t, started=r.start&&r.start<=t&&!past;
       const stt = past?"closed":(r.status||"open");

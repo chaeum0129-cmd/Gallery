@@ -44,6 +44,7 @@ img{display:block}
 .pill.gold{background:var(--gold);color:#fff;border-color:var(--gold)}
 .pill.sm{height:32px;padding:0 13px;font-size:13px}
 .edit-bar{background:var(--gold);color:#fff;font-size:13px;font-weight:600;text-align:center;padding:5px;flex:none}
+.edit-bar.admin{background:var(--navy)}
 
 /* ───── home ───── */
 .wrap{max-width:1280px;margin:0 auto;padding:34px 20px 70px}
@@ -407,9 +408,14 @@ const MASTER = {id:"first-master", category:"진학 준비", name:"FIRST MASTER 
 const SEED = SEED_ALL.filter(c=>!["barista-kbca","home-bakery","cake-design","patisserie-basic","patisserie-expert"].includes(c.id));
 
 /* ───────── 상태 ───────── */
+/* 관리자: 주소 끝에 ?edit=1  /  수강생: 그냥 주소 */
+const ADMIN = new URLSearchParams(location.search).has("edit");
+const Q = ADMIN ? "?edit=1" : "";
+const hasContent = c => (c.sessions||[]).length || (c.tracks||[]).some(t=>(t.sessions||[]).length) || c.photoCount;
+const pool = () => ADMIN ? st.list : st.list.filter(hasContent);
 const st = {
   list:[], ready:false, cat:"전체", grp: sessionStorage.getItem("first_curr_grp")||"베이킹",
-  editing: sessionStorage.getItem("first_curr_edit")==="1",
+  editing: ADMIN && sessionStorage.getItem("first_curr_edit")==="1",
   cid:null, sid:"all", photos:[], photosFor:null, unsubP:null,
   lb:null, draft:null, uploading:null,
 };
@@ -795,13 +801,15 @@ const go = h => { location.hash = h; };
 function topbar(){
   const c = st.cid && cur();
   return `
-  ${st.editing?'<div class="edit-bar">편집 모드 — 사진 추가·과정 수정이 가능합니다</div>':''}
+  ${st.editing?'<div class="edit-bar">편집 모드 — 사진 추가·과정 수정이 가능합니다</div>'
+    :ADMIN?'<div class="edit-bar admin">관리자 화면 — 수강생에게는 [🔗 수강생용 링크]로 복사한 주소를 보내주세요</div>':''}
   <div class="top"><div class="top-in">
     ${c ? `<button class="back" data-act="home">‹ 전체 과정</button>` : `<img class="logo" src="${LOGO}" alt="퍼스트아카데미"/>`}
     <div class="sp"></div>
     <span class="brand">FIRST BARISTA &amp; BAKING ACADEMY</span>
-    <a class="pill sm" href="schedule.html${st.editing?'?edit=1':''}" style="text-decoration:none">📅 수업 일정</a>
-    <button class="pill sm ${st.editing?'gold':''}" data-act="toggle-edit">${st.editing?'✓ 편집 완료':'✎ 편집'}</button>
+    <a class="pill sm" href="schedule.html${Q}" style="text-decoration:none">📅 수업 일정</a>
+    ${ADMIN?`<button class="pill sm" data-act="copy-link">🔗 수강생용 링크</button>
+    <button class="pill sm ${st.editing?'gold':''}" data-act="toggle-edit">${st.editing?'✓ 편집 완료':'✎ 편집'}</button>`:''}
   </div></div>`;
 }
 
@@ -849,11 +857,11 @@ window.addEventListener("resize",()=>{ if(st.cid) layoutGal(); });
 const GROUPS=[{k:"바리스타",e:"BARISTA",i:"☕"},{k:"베이킹",e:"BAKING",i:"🥐"}];
 const groupOf = c => c.group || (c.category==="바리스타" ? "바리스타" : "베이킹");
 function visibleItems(){
-  const inG = st.list.filter(c=>groupOf(c)===st.grp);
+  const inG = pool().filter(c=>groupOf(c)===st.grp);
   return st.cat==="전체" ? inG : inG.filter(c=>(c.category||"기타")===st.cat);
 }
 function homeHTML(){
-  const inG = st.list.filter(c=>groupOf(c)===st.grp);
+  const inG = pool().filter(c=>groupOf(c)===st.grp);
   const cats = ["전체",...[...new Set(inG.map(c=>c.category||"기타"))]];
   st.cat="전체";
   const items = visibleItems();
@@ -864,7 +872,7 @@ function homeHTML(){
       <div class="kr"><h1>퍼스트아카데미<br>교육과정 안내</h1><p>과정을 누르면 수업 구성과 수강생 실제 작품을 볼 수 있어요</p></div>
     </div>
     <div class="grps">${GROUPS.map(g=>`<button class="grp ${st.grp===g.k?'on':''}" data-act="grp" data-v="${g.k}">
-      <span class="gi">${g.i}</span><span><span class="ge">${g.e}</span><b>${g.k}</b></span><span class="gn">${st.list.filter(c=>groupOf(c)===g.k).length}개 과정</span></button>`).join("")}</div>
+      <span class="gi">${g.i}</span><span><span class="ge">${g.e}</span><b>${g.k}</b></span><span class="gn">${pool().filter(c=>groupOf(c)===g.k).length}개 과정</span></button>`).join("")}</div>
     ${false?`<div class="chips">${cats.map(k=>{
       const n = k==="전체"?inG.length:inG.filter(c=>(c.category||"기타")===k).length;
       return `<button class="chip ${st.cat===k?'on':''}" data-act="cat" data-v="${esc(k)}">${esc(k)}<span class="n">${n}</span></button>`;}).join("")}</div>`:''}
@@ -962,20 +970,20 @@ function detailHTML(){
         <h1>${esc(c.name)}</h1>
         <div class="stat">${ss.length?`<span><b>${ss.length}</b>${esc(unit)}</span>`:''}<span><b>${st.photosLoaded?total:(c.photoCount||0)}</b>작품 사진</span></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button class="pill sm" data-act="print">🖨 A4 인쇄</button>
+          ${ADMIN?`<button class="pill sm" data-act="print">🖨 A4 인쇄</button>`:''}
           ${st.editing?`<button class="pill sm dark" data-act="edit-c">✎ 과정 수정</button>`:''}
         </div>
       </div>
     </div>
     <div class="stitle2"><span></span>
       <div class="stitle"><i>◆◆</i>${esc(unit)}별 수업 구성<i>◆◆</i></div>
-      <div class="fillin">
+      ${ADMIN?`<div class="fillin">
         <label>수업날짜<input id="fill-date" value="${esc(fillOf(c.id).date)}" placeholder="예: 1월 6일(화)"/></label>
         <label>시간<input id="fill-time" value="${esc(fillOf(c.id).time)}" placeholder="예: 19:00~22:00"/></label>
-      </div>
+      </div>`:''}
     </div>
-    <div class="noterow"><label for="fill-note">비고</label>
-      <textarea id="fill-note" rows="2" maxlength="160" placeholder="수업 관련 메모 (최대 2줄) — 예: 국비지원 상담 · 재료비 포함 · 첫 수업 전날 안내 문자">${esc(fillOf(c.id).note)}</textarea></div>
+    ${ADMIN?`<div class="noterow"><label for="fill-note">비고</label>
+      <textarea id="fill-note" rows="2" maxlength="160" placeholder="수업 관련 메모 (최대 2줄) — 예: 국비지원 상담 · 재료비 포함 · 첫 수업 전날 안내 문자">${esc(fillOf(c.id).note)}</textarea></div>`:''}
     ${hasTracks(c)
       ? `<div class="tgrid" style="grid-template-columns:repeat(${Math.min(c.tracks.length,3)},1fr)">${layoutTracks(c.tracks).map(({t,rows,pairs})=>{
           const row=r=>`<div class="scard"><span class="num">${r.no}</span><span class="tx"><span class="nm">${esc(r.s.title)}</span>${r.s.desc?`<span class="sep">/</span><span class="ds">${esc(r.s.desc)}</span>`:''}</span></div>`;
@@ -1428,6 +1436,10 @@ document.addEventListener("click",async e=>{
     case "gs-move": { const g=document.getElementById("gstrip"); if(g) g.scrollBy({left:(+el.dataset.d)*g.clientWidth*0.8,behavior:"smooth"}); break; }
     case "slideshow": openLB(0); break;
     case "print": printCurr(); break;
+    case "copy-link": {
+      const u=location.origin+location.pathname+(st.cid?"#/c/"+encodeURIComponent(st.cid):"");
+      (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast("수강생용 링크를 복사했어요"+(st.cid?" (이 과정 바로 열림)":"")),()=>prompt("이 주소를 복사하세요",u));
+      break; }
     case "lb-prev": stepLB(-1); break;
     case "lb-next": stepLB(1); break;
     case "lb-go": st.lb.i=+el.dataset.i; renderLB(); break;
