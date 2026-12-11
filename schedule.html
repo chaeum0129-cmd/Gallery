@@ -242,8 +242,9 @@ function render(){
       <div class="kr"><b>퍼스트아카데미 동탄점 수업 일정</b><br>제과·제빵·바리스타 개강 일정과 이달의 원데이 클래스</div>
     </div>
     <div class="acts">
+      <a class="btn ghost" href="./${EDIT?'?edit=1':''}">📖 교육과정 보기</a>
       <a class="btn ghost" href="tel:031-8077-2432">📞 상담 031-8077-2432</a>
-      ${EDIT?`<button class="btn gold" data-act="copy">🔗 수강생용 링크 복사</button><a class="btn ghost" href="./?edit=1">‹ 커리큘럼</a>`:''}
+      ${EDIT?`<button class="btn gold" data-act="copy">🔗 수강생용 링크 복사</button>`:''}
     </div>
   </div></header>
   <div class="wrap">
