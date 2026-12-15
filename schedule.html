@@ -138,10 +138,11 @@ img{display:block}
 .mp .lt .e{font-family:var(--serif);color:var(--gold);letter-spacing:.2em;font-size:11pt;font-weight:400}
 .mp table.lst{width:100%;border-collapse:collapse;margin-top:2.5mm;font-size:11pt;table-layout:fixed}
 .mp .lst th{background:var(--navy);color:#fff;font-weight:700;font-size:10pt;padding:2.2mm 2.5mm;text-align:left}
-.mp .lst td{padding:2.6mm 2.5mm;border-bottom:.3mm solid var(--line);vertical-align:middle;line-height:1.4}
+.mp .lst td{padding:2.8mm 2.5mm;border-bottom:.3mm solid #cfc8bb;vertical-align:middle;line-height:1.45;color:#111;font-weight:600}
 .mp .lst tr.first td{border-top:.4mm solid var(--tan)}
-.mp .lst td.cn{font-weight:800;font-size:12pt;background:var(--cream);border-right:.3mm solid var(--line)}
-.mp .lst td.dt{font-weight:800}
+.mp .lst td.cn{font-weight:800;font-size:12pt;color:#000;word-break:keep-all;border-right:.3mm solid #cfc8bb}
+.mp .lst td.dt{font-weight:800;color:#000}
+.mp .lst td.dt .til{display:block}
 .mp .lst td.nt{font-size:9.5pt;color:var(--mute)}
 .mp .lst td.stt{white-space:nowrap;font-weight:800}
 .mp .lst .s-open{color:#2e7d32}.mp .lst .s-soon{color:#c0631a}.mp .lst .s-closed{color:#888}
@@ -255,7 +256,8 @@ function render(){
       <button class="btn" data-act="past">${st.showPast?'지난 일정 숨기기':'지난 일정도 보기'}</button>
       <span style="flex:1"></span>
       <input id="pm-month" type="month" value="${st.pmonth||nextMonth()}" style="height:40px;border:1px solid var(--line);border-radius:999px;padding:0 14px;background:#fff" title="인쇄할 달"/>
-      <button class="btn dark" data-act="mprint">🖨 월 일정표 인쇄</button>
+      <button class="btn dark" data-act="mprint" data-v="바리스타">🖨 바리스타 인쇄</button>
+      <button class="btn dark" data-act="mprint" data-v="베이킹">🖨 베이킹 인쇄</button>
     </div>`:''}
 
     ${st.grp!=="원데이" ? (groups.filter(x=>show(x.g)).map(x=>`
@@ -337,7 +339,7 @@ function renderEditor(){
         <div class="sub">과정과 반을 고르면 커리큘럼에 적힌 시간이 자동으로 들어가요. 필요하면 고쳐 쓰세요.</div></div>
       <div class="two">
         <div class="fl"><label>개강일</label><input id="f-start" type="date" value="${esc(d.start)}"/></div>
-        <div class="fl"><label>종료일 (선택)</label><input id="f-end" type="date" value="${esc(d.end)}"/></div>
+        <div class="fl"><label>종강일 (선택 · 인쇄에 표시)</label><input id="f-end" type="date" value="${esc(d.end)}"/></div>
       </div>
       <div class="fl"><label>메모 (선택)</label><input id="f-note" value="${esc(d.note)}" maxlength="60" placeholder="예: 잔여 2자리 · 재료비 포함"/></div>
     </div>
@@ -437,31 +439,31 @@ async function savePoster(btn){
 function nextMonth(){ const d=new Date(); d.setDate(1); if(new Date().getDate()>20) d.setMonth(d.getMonth()+1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; }
 function rowGroup(r){ const c=st.courses.find(x=>x.id===r.courseId); return c?groupOf(c):(r.group||"기타"); }
 function rowName(r){ const c=st.courses.find(x=>x.id===r.courseId); return c?c.name:(r.courseName||""); }
-async function printMonth(){
+async function printMonth(only){
   const ym=document.getElementById("pm-month")?.value || nextMonth(); st.pmonth=ym;
   const [Y,M]=ym.split("-").map(Number);
   const inMonth=st.rows.filter(r=>(r.start||"").startsWith(ym));
+  if(!inMonth.some(r=>rowGroup(r)===only)){ toast(`${M}월 ${only} 개강 일정이 없어요`); return; }
   const order=r=>{ const c=st.courses.find(x=>x.id===r.courseId); return c?(c.order??999):9999; };
   const section=g=>{
     const rows=inMonth.filter(r=>rowGroup(r)===g);
-    const by=new Map(); rows.forEach(r=>{ const k=r.courseId||("_"+rowName(r)); if(!by.has(k)) by.set(k,[]); by.get(k).push(r); });
+    const by=new Map(); rows.forEach(r=>{ const k=rowName(r).replace(/\s+/g,""); if(!by.has(k)) by.set(k,[]); by.get(k).push(r); });
     const groups=[...by.values()].map(rs=>rs.sort((a,b)=>(a.start||"").localeCompare(b.start||""))).sort((a,b)=>order(a[0])-order(b[0])||rowName(a[0]).localeCompare(rowName(b[0])));
-    const body = groups.map(rs=>rs.map((r,i)=>{ const d=parseD(r.start);
-      return `<tr class="${i===0?'first':''}">${i===0?`<td class="cn" rowspan="${rs.length}">${esc(rowName(r))}</td>`:''}
+    const fd=x=>{ const d=parseD(x); return `${d.getMonth()+1}월 ${d.getDate()}일 (${W[d.getDay()]})`; };
+    const body = groups.map(rs=>rs.map((r,i)=>
+      `<tr class="${i===0?'first':''}">${i===0?`<td class="cn" rowspan="${rs.length}">${esc(rowName(r))}</td>`:''}
         <td>${esc(r.track||"—")}</td><td>${esc(r.when||"")}</td>
-        <td class="dt">${d.getMonth()+1}월 ${d.getDate()}일 (${W[d.getDay()]})</td>
-        <td class="stt s-${r.status||'open'}">${STATUS[r.status]||"모집중"}</td>
-        <td class="nt">${esc(r.note||"")}</td></tr>`; }).join("")).join("");
+        <td class="dt">${fd(r.start)}${r.end&&r.end!==r.start?`<span class="til">~ ${fd(r.end)}</span>`:''}</td></tr>`).join("")).join("");
     return `<div class="sec"><div class="lt"><span class="e">${g==="베이킹"?"BAKING":"BARISTA"}</span>${g}</div>
-      ${rows.length?`<table class="lst"><thead><tr><th style="width:21%">과정</th><th style="width:10%">반</th><th>요일 · 시간</th><th style="width:17%">개강일</th><th style="width:12%">상태</th><th style="width:13%">비고</th></tr></thead><tbody>${body}</tbody></table>`
+      ${rows.length?`<table class="lst"><thead><tr><th style="width:30%">과정</th><th style="width:11%">반</th><th>요일 · 시간</th><th style="width:30%">수업 일정</th></tr></thead><tbody>${body}</tbody></table>`
         :`<div class="none">${M}월 ${g} 개강 일정이 아직 없어요.</div>`}</div>`;
   };
   document.getElementById("print").innerHTML=`<div class="mp"><div class="mpi" id="mpi">
     <div class="h">
       <div class="e">FIRST<br><span class="g">CLASS SCHEDULE</span></div>
-      <div class="k"><div class="gname">퍼스트아카데미 동탄점</div><div class="m">${Y}년 ${M}월 개강 일정</div></div>
+      <div class="k"><div class="gname">퍼스트아카데미 동탄점</div><div class="m">${Y}년 ${M}월 ${only} 개강 일정</div></div>
     </div>
-    ${section("베이킹")}${section("바리스타")}
+    ${section(only)}
     <div class="grow"></div>
     <div class="f"><span class="e">FIRST BARISTA &amp; BAKING ACADEMY</span>
       <span class="k">상담 031-8077-2432 · 경기 화성시 동탄오산로 86-7 프리미엄빌2 3층<br>동탄역 2번 출구 도보 5분 · 화성오산교육지원청 제3893호</span></div>
@@ -499,7 +501,7 @@ document.addEventListener("click",async e=>{
       q.docs.forEach(d=>b.delete(d.ref)); b.delete(db.collection(COL_O).doc(m)); await b.commit(); delete posterSrc[m]; toast("지웠어요"); } break;
     case "zoom": $layer.innerHTML=`<div class="lb" id="lb"><div class="lbi"><img src="${el.src}" alt="" data-act="lbtog"/></div><button class="lbx" data-act="close">✕</button><div class="lbh">사진을 누르면 원본 크기로 · 손가락으로 확대도 돼요</div></div>`; break;
     case "lbtog": { const lb=document.getElementById("lb"); lb.classList.toggle("full"); const h=lb.querySelector(".lbh"); if(h) h.remove(); break; }
-    case "mprint": printMonth(); break;
+    case "mprint": printMonth(el.dataset.v); break;
     case "copy": {
       const url=location.origin+location.pathname;
       try{ await navigator.clipboard.writeText(url); toast("수강생용 링크를 복사했어요"); }
