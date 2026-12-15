@@ -665,6 +665,38 @@ async function applySchedule(){
   await b.commit();
 }
 
+/* Baking Rice 쌀 베이킹 — 제빵반·제과반 각 6회 */
+const RT = arr => arr.map((x,i)=>({id:"s"+(i+1),title:x[0],desc:x[1]}));
+const RICE = {
+  summary:"밀가루 없이 쌀가루 100%로 만드는 건강한 빵과 디저트 — 제빵 6회 + 제과 6회 (회당 3.5시간)",
+  tracks:[
+    {id:"bread",name:"제빵반",when:"6회 · 회당 3.5시간",sessions:RT([
+      ["쌀 식빵","쌀가루 특성 이해 · 글루텐 없이 부풀리는 기본 식빵"],
+      ["쌀 소금빵","버터 말기 성형 · 겉은 바삭, 속은 촉촉하게"],
+      ["쌀 베이글","데치기 공정 · 쫀득한 식감과 컬러 반죽"],
+      ["감자 쌀 치아바타","감자를 넣은 고수분 반죽 · 기공 살리기"],
+      ["무화과 크림치즈 캄파뉴","무화과·크림치즈 충전 · 쿠프 넣기와 하드빵 굽기"],
+      ["통밤 식빵","통밤 충전 성형 · 결이 살아있는 식빵"]])},
+    {id:"pastry",name:"제과반",when:"6회 · 회당 3.5시간",sessions:RT([
+      ["쌀 사브레 쿠키","쌀가루 배합 원리 · 바삭한 사브레 반죽"],
+      ["흑미 마들렌","흑미가루 활용 · 볼록한 배꼽 만들기"],
+      ["초코 미니 파운드케이크","크리밍법 · 촉촉한 초코 파운드 굽기"],
+      ["티그레 (플레인·초코·말차)","구움과자 반죽 · 가나슈 채우기와 맛 응용"],
+      ["레몬 쌀타르트","쌀 타르트지 성형 · 상큼한 레몬 크림 채우기"],
+      ["도시락 쌀케이크","쌀 시트 · 크림 아이싱과 레터링 데코"]])}],
+  career:"이런 분께 추천해요\n· 밀가루·글루텐이 부담되는 분\n· 쌀 베이커리 창업을 준비하는 분\n· 기능사 취득 후 응용 메뉴를 넓힐 분\n\n수업 특징\n· 매 회차 완성품 포장해 가져가기\n· 쌀가루 종류별 특징·배합표 제공\n· 제빵반 · 제과반 각각 수강 가능"
+};
+let applyingRice=false;
+async function applyRice(){
+  if(applyingRice) return; applyingRice=true;
+  const b=db.batch(), c=st.list.find(x=>x.id==="baking-rice");
+  if(c){
+    b.update(db.collection(COL_C).doc(c.id),{summary:RICE.summary,career:RICE.career,tracks:RICE.tracks,sessions:RICE.tracks[0].sessions,unit:"회차",updatedTs:Date.now()});
+  }
+  b.update(db.collection(COL_C).doc("_meta"),{v13:true});
+  await b.commit();
+}
+
 /* 제과·제빵기능사 시험 정보 + 수업 시간 변경 */
 const EXAM = {
   "pastry-cert": "필기\n· 과목: 과자류 재료, 제조 및 위생관리\n· 객관식 60문항 (4지선다) · 60분 · 60점 이상 합격\n\n실기\n· 공개된 20품목 중 1품목 출제 — Q넷 실기 공개문제 https://url.kr/jadn8g\n· 실기 준비물 목록 https://url.kr/gtptr8\n\n시행기관 · 응시료\n· 한국산업인력공단 www.q-net.or.kr\n· 필기 14,500원 / 실기 29,500원\n· 필기·실기 시험일정 https://url.kr/6zvfsy\n\n공부 자료\n· 추천 교재: 에듀윌, 크라운, 빵선생\n· 필기 요점정리 https://url.kr/ksrar7 (비밀번호: 퍼스트화성)",
@@ -747,7 +779,7 @@ async function applyContent(){
 let syncing=false;
 async function syncData(meta){
   if(syncing) return; syncing=true;
-  const steps=[["v2",addMaster],["v3",applyMenu],["v4",removeOld],["v5",diplomaFix],["v6",removeKbca],["v7",applyContent],["v8",addCakeMaster],["v9",applySchedule],["v10",applyExam],["v11",applyCert],["v12",applySca]];
+  const steps=[["v2",addMaster],["v3",applyMenu],["v4",removeOld],["v5",diplomaFix],["v6",removeKbca],["v7",applyContent],["v8",addCakeMaster],["v9",applySchedule],["v10",applyExam],["v11",applyCert],["v12",applySca],["v13",applyRice]];
   const fails=[];
   for(const [k,fn] of steps){
     if(meta[k]) continue;
