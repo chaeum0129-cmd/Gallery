@@ -547,6 +547,26 @@ async function removeKbca(){
 const S2 = (arr)=>arr.map((x,i)=>({id:"c"+(i+1),title:Array.isArray(x)?x[0]:x,desc:Array.isArray(x)?(x[1]||""):""}));
 const DIPLOMA_NOTE = "· 베이킹 디플로마 구성 과정 — 과정당 20P, 총 100P 이상 획득 시 베이킹 디플로마 학위 수여\n· 마지막 회차는 자격시험으로 진행됩니다.";
 const EUCA_NOTE = (en)=>`EUCA 국제 자격 · ${en}\n· 레벨별 자격 취득\n· EUCA 디플로마 필수 모듈 (5개 모듈 100P 획득 시 디플로마 학위)`;
+const SCA_TYPES = [
+  "카페 디플로마",
+  "· 바리스타스킬 — 초급·중급·고급 (4 + 6 + 8회)",
+  "· 브루잉 — 초급·중급·고급 (4 + 5 + 8회)",
+  "· 로스팅 초급 5회 · 센서리 초급 4회 · 지속가능성 초급 4회 · 물과 예방 정비 초급 2회",
+  "",
+  "로스터리 디플로마",
+  "· 로스팅 — 초급·중급·고급 (5 + 8 + 10회)",
+  "· 센서리 — 초급·중급·고급 (4 + 5 + 6회)",
+  "· 브루잉 초급 4회 · 그린커피 초급 2회 · 지속가능성 초급 4회 · 물과 예방 정비 초급 2회",
+  "",
+  "커피무역 디플로마",
+  "· 그린커피 — 초급·중급·고급 (2 + 4 + 6회)",
+  "· 센서리 — 초급·중급·고급 (4 + 5 + 8회)",
+  "· 브루잉 초급 4회 · 로스팅 초급 5회 · 지속가능성 초급 4회 · 물과 예방 정비 초급 2회",
+  "",
+  "지속가능 커피 디플로마",
+  "· 지속가능성 — 초급·중급·고급 (초급 4회 · 중급·고급 횟수 추후 안내)",
+  "· 바리스타스킬 — 초급·중급·고급 (4 + 6 + 8회)",
+  "· 그린커피 초급 2회 · 로스팅 초급 5회 · 센서리 초급 4회 · 물과 예방 정비 초급 2회"].join("\n");
 const CONTENT = {
   /* ── 베이킹 디플로마 구성 과정 ── */
   "macaron":{unit:"회차", summary:"프렌치·이탈리안·스위스 머랭으로 꼬끄를 만들고, 다양한 디자인의 마카롱을 완성하는 과정",
@@ -618,7 +638,8 @@ const CONTENT = {
       ["그린빈 (생두)","품종·산지·가공 방식·보관법 → 생두 등급·결점두 샘플링·가공별 향미 → 소싱 분석·마이크로랏 감별·블렌딩 설계"],
       ["지속가능성","물의 역할·지속가능성 개념·환경/윤리 생산 → TDS·pH·공정무역/친환경 사례·폐수 처리 → 물 조성별 추출 품질·지속 가능한 메뉴·ESG 운영"],
       ["물과 예방 정비","장비 구조·일상 점검·청소 도구 → 머신 내부 청소·부품 교체 주기·오류 예방 → 고장 진단·유지관리 프로세스·기술 매뉴얼"]]),
-    career:"SCA 교육 단계\n· 초급 (Foundation) → 중급 (Intermediate) → 고급 (Professional)\n· 수업 구성의 각 분야 설명은 초급 → 중급 → 고급 순서입니다"},
+    career:"SCA 교육 단계\n· 초급 (Foundation) → 중급 (Intermediate) → 고급 (Professional)\n· 수업 구성의 각 분야 설명은 초급 → 중급 → 고급 순서입니다",
+    extras:[{id:"sca-types",title:"디플로마 종류 · 필수과정 (수업 횟수)",body:SCA_TYPES}]},
 };
 /* 제과·제빵기능사 수업 순서표 (평일/주말) */
 const TS = arr => arr.map((t,i)=>({id:"s"+(i+1),title:t,desc:""}));
@@ -669,6 +690,17 @@ async function applyCert(){
   b.update(db.collection(COL_C).doc("_meta"),{v11:true});
   await b.commit();
 }
+let applyingSca=false;
+async function applySca(){
+  if(applyingSca) return; applyingSca=true;
+  const b=db.batch(), c=st.list.find(x=>x.id==="barista-sca");
+  if(c){
+    const x=CONTENT["barista-sca"].extras[0], rest=(c.extras||[]).filter(e=>e.id!==x.id&&e.title!==x.title);
+    b.update(db.collection(COL_C).doc(c.id),{extras:[x,...rest],updatedTs:Date.now()});
+  }
+  b.update(db.collection(COL_C).doc("_meta"),{v12:true});
+  await b.commit();
+}
 let applyingExam=false;
 async function applyExam(){
   if(applyingExam) return; applyingExam=true;
@@ -715,7 +747,7 @@ async function applyContent(){
 let syncing=false;
 async function syncData(meta){
   if(syncing) return; syncing=true;
-  const steps=[["v2",addMaster],["v3",applyMenu],["v4",removeOld],["v5",diplomaFix],["v6",removeKbca],["v7",applyContent],["v8",addCakeMaster],["v9",applySchedule],["v10",applyExam],["v11",applyCert]];
+  const steps=[["v2",addMaster],["v3",applyMenu],["v4",removeOld],["v5",diplomaFix],["v6",removeKbca],["v7",applyContent],["v8",addCakeMaster],["v9",applySchedule],["v10",applyExam],["v11",applyCert],["v12",applySca]];
   const fails=[];
   for(const [k,fn] of steps){
     if(meta[k]) continue;
