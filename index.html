@@ -78,7 +78,7 @@ img{display:block}
 .ccard:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
 .ccard .cv{width:118px;flex:none;background:var(--cream);position:relative;overflow:hidden}
 .ccard .cv img{width:100%;height:100%;object-fit:cover}
-.ccard .cv .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:40px;opacity:.6}
+.ccard .cv .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--gold);opacity:.45}
 .ccard .cv .cnt{position:absolute;left:6px;bottom:6px;background:rgba(30,34,53,.75);color:#fff;font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px}
 .ccard .bd{padding:14px 16px;display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
 .ccard .no{font-family:var(--serif);color:var(--gold);font-size:13px;letter-spacing:.12em}
@@ -878,14 +878,14 @@ function topbar(){
   const c = st.cid && cur();
   return `
   ${st.editing?'<div class="edit-bar">편집 모드 — 사진 추가·과정 수정이 가능합니다</div>'
-    :ADMIN?'<div class="edit-bar admin">관리자 화면 — 수강생에게는 [🔗 수강생용 링크]로 복사한 주소를 보내주세요</div>':''}
+    :ADMIN?'<div class="edit-bar admin">관리자 화면 — 수강생에게는 [수강생용 링크]로 복사한 주소를 보내주세요</div>':''}
   <div class="top"><div class="top-in">
     ${c ? `<button class="back" data-act="home">‹ 전체 과정</button>` : `<img class="logo" src="${LOGO}" alt="퍼스트아카데미"/>`}
     <div class="sp"></div>
     <span class="brand">FIRST BARISTA &amp; BAKING ACADEMY</span>
-    <a class="pill gold hl" href="schedule.html${Q}" style="text-decoration:none">📅 수업 일정 보기 ›</a>
-    ${ADMIN?`<button class="pill sm" data-act="copy-link">🔗 수강생용 링크</button>
-    <button class="pill sm ${st.editing?'gold':''}" data-act="toggle-edit">${st.editing?'✓ 편집 완료':'✎ 편집'}</button>`:''}
+    <a class="pill gold hl" href="schedule.html${Q}" style="text-decoration:none">수업 일정 보기 ›</a>
+    ${ADMIN?`<button class="pill sm" data-act="copy-link">수강생용 링크</button>
+    <button class="pill sm ${st.editing?'gold':''}" data-act="toggle-edit">${st.editing?'편집 완료':'편집'}</button>`:''}
   </div></div>`;
 }
 
@@ -948,7 +948,7 @@ function homeHTML(){
       <div class="kr"><h1>퍼스트아카데미<br>교육과정 안내</h1><p>과정을 누르면 수업 구성과 수강생 실제 작품을 볼 수 있어요</p></div>
     </div>
     <div class="grps">${GROUPS.map(g=>`<button class="grp ${st.grp===g.k?'on':''}" data-act="grp" data-v="${g.k}">
-      <span class="gi">${g.i}</span><span><span class="ge">${g.e}</span><b>${g.k}</b></span><span class="gn">${pool().filter(c=>groupOf(c)===g.k).length}개 과정</span></button>`).join("")}</div>
+      <span><span class="ge">${g.e}</span><b>${g.k}</b></span><span class="gn">${pool().filter(c=>groupOf(c)===g.k).length}개 과정</span></button>`).join("")}</div>
     ${false?`<div class="chips">${cats.map(k=>{
       const n = k==="전체"?inG.length:inG.filter(c=>(c.category||"기타")===k).length;
       return `<button class="chip ${st.cat===k?'on':''}" data-act="cat" data-v="${esc(k)}">${esc(k)}<span class="n">${n}</span></button>`;}).join("")}</div>`:''}
@@ -956,14 +956,14 @@ function homeHTML(){
       ${items.map((c,i)=>cardHTML(c,i,items.length)).join("")}
       ${st.editing?`<button class="addcard" data-act="new-c"><b>＋</b>과정 추가</button>`:''}
     </div>
-    ${!st.list.length?'<div class="blank"><b>📚</b>등록된 과정이 없어요. 오른쪽 위 [편집]을 눌러 추가하세요.</div>':''}
+    ${!st.list.length?'<div class="blank"><b>◇</b>등록된 과정이 없어요. 오른쪽 위 [편집]을 눌러 추가하세요.</div>':''}
   </div>`;
 }
 function cardHTML(c,i,len){
   const n=sessOf(c).length, p=c.photoCount||0;
   return `<div class="ccard" data-act="open" data-id="${esc(c.id)}">
-    <div class="cv">${c.cover?`<img src="${c.cover}" alt="" loading="lazy"/>`:`<div class="ph">${esc(c.icon||"🥖")}</div>`}
-      ${p?`<span class="cnt">📷 ${p}</span>`:''}</div>
+    <div class="cv">${c.cover?`<img src="${c.cover}" alt="" loading="lazy"/>`:`<div class="ph">◆</div>`}
+      ${p?`<span class="cnt">사진 ${p}</span>`:''}</div>
     <div class="bd">
       <span class="no">${pad(i+1)} · ${esc(c.category||"")}</span>
       <h3>${esc(c.name)}</h3>
@@ -1024,7 +1024,7 @@ function sessLabel(c,sid){
 /* ── 상세: 위 커리큘럼 / 아래 갤러리 ── */
 function detailHTML(){
   const c = cur();
-  if(!c) return `<div class="cur-panel"><div class="cur-in"><div class="blank"><b>🔍</b>과정을 찾을 수 없어요.<br><br><button class="pill" data-act="home">전체 과정 보기</button></div></div></div>`;
+  if(!c) return `<div class="cur-panel"><div class="cur-in"><div class="blank"><b>◇</b>과정을 찾을 수 없어요.<br><br><button class="pill" data-act="home">전체 과정 보기</button></div></div></div>`;
   const ss=sessOf(c), unit=c.unit||"회차", tr=curTrack(c);
   if(st.sid!=="all" && st.sid!=="_none" && !ss.some(s=>s.id===st.sid)) st.sid="all";
   const total=st.photos.length;
@@ -1046,8 +1046,8 @@ function detailHTML(){
         <h1>${esc(c.name)}</h1>
         <div class="stat">${ss.length?`<span><b>${ss.length}</b>${esc(unit)}</span>`:''}<span><b>${st.photosLoaded?total:(c.photoCount||0)}</b>작품 사진</span></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          ${ADMIN?`<button class="pill sm" data-act="print">🖨 A4 인쇄</button>`:''}
-          ${st.editing?`<button class="pill sm dark" data-act="edit-c">✎ 과정 수정</button>`:''}
+          ${ADMIN?`<button class="pill sm" data-act="print">A4 인쇄</button>`:''}
+          ${st.editing?`<button class="pill sm dark" data-act="edit-c">과정 수정</button>`:''}
         </div>
       </div>
     </div>
@@ -1180,7 +1180,7 @@ function galleryHTML(c){
   const L=viewList(), u=st.uploading, dups=st.editing?findDups(L):new Map();
   let strip;
   if(!st.photosLoaded) strip=`<div class="gempty"><div class="spin"></div></div>`;
-  else if(!L.length) strip=`<div class="gempty"><b>📷</b>이 과정에서 배우는 작품 사진이 아직 없어요${st.editing?'<br>위 [＋ 사진 추가]로 올려주세요':''}</div>`;
+  else if(!L.length) strip=`<div class="gempty"><b>◇</b>이 과정에서 배우는 작품 사진이 아직 없어요${st.editing?'<br>위 [＋ 사진 추가]로 올려주세요':''}</div>`;
   else strip=`<div class="gstrip ${st.editing?'grid':''}" id="gstrip">${L.map((p,i)=>gtileHTML(p,c,i,dups.has(p.id))).join("")}</div>
     ${st.editing?'':`<button class="gnav p" data-act="gs-move" data-d="-1" title="이전">‹</button><button class="gnav n" data-act="gs-move" data-d="1" title="다음">›</button>`}`;
   return `<div class="gal-panel ${st.galOpen?'open':''}" id="galpanel" style="height:${st._galH||'var(--gbar,64px)'}">
@@ -1192,7 +1192,7 @@ function galleryHTML(c){
       ${dups.size?`<button class="gbtn" style="background:#c0392b;border-color:#c0392b" data-act="del-dups">중복 ${dups.size}장 지우기</button>`:''}
       ${st.editing?`<button class="gbtn gold" data-act="pick" ${u?'disabled':''}>${u?`올리는 중 ${u.done}/${u.total}`:'＋ 사진 추가'}</button>
         <input type="file" id="up-file" accept="image/*" multiple hidden/>`:''}
-      ${L.length&&st.galOpen?`<button class="gbtn gold" data-act="slideshow">⛶ 크게 보기</button>`:''}
+      ${L.length&&st.galOpen?`<button class="gbtn gold" data-act="slideshow">크게 보기</button>`:''}
       <button class="gtog" data-act="gal-toggle">${st.galOpen?'▼ 접기':`▲ 작품 보기${L.length?' '+L.length:''}`}</button>
     </div>
     ${u?`<div class="prog"><i style="width:${Math.round(u.done/u.total*100)}%"></i></div>`:''}
@@ -1208,7 +1208,7 @@ function gtileHTML(p,c,idx,isDup){
     ${isDup?'<span class="dup">중복</span>':''}
     ${st.editing?`<div class="ed" data-stop>
       <span style="flex:1"></span>
-      <button class="del" title="삭제" data-act="del-photo" data-id="${p.id}">🗑</button>
+      <button class="del" title="삭제" data-act="del-photo" data-id="${p.id}">✕</button>
     </div>`:''}
   </div>`;
 }
@@ -1306,9 +1306,9 @@ function renderEditor(){
       </div>
       <div class="row2">
         <div class="fl"><label>한 줄 소개</label><input id="f-sum" value="${esc(d.summary)}" placeholder="상담 때 보여줄 과정 소개"/></div>
-        <div class="row2" style="grid-template-columns:1fr 1fr">
+        <div class="row2" style="grid-template-columns:1fr">
           <div class="fl"><label>단위</label><select id="f-unit">${["회차","품목","주차","강"].map(u=>`<option ${d.unit===u?'selected':''}>${u}</option>`).join("")}</select></div>
-          <div class="fl"><label>아이콘</label><input id="f-icon" value="${esc(d.icon||'')}" maxlength="4"/></div>
+          <input id="f-icon" type="hidden" value="${esc(d.icon||'')}"/>
         </div>
       </div>
       <div class="fl"><label>과정 안내 (자격증 · 진로 연계 등)</label><textarea id="f-car" placeholder="자격증 종류, 시험 방식, 취업·진학 연계 등 (여러 줄 가능)">${esc(d.career)}</textarea>
@@ -1344,7 +1344,7 @@ function renderEditor(){
         </div>`).join("")||'<div class="sub" style="margin-bottom:8px">아직 수업 구성이 없어요.</div>'}</div>
         <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">
           <button class="pill sm" data-act="s-add">＋ 한 줄 추가</button>
-          <button class="pill sm" data-act="s-bulk">📋 여러 줄 한 번에 붙여넣기</button>
+          <button class="pill sm" data-act="s-bulk">여러 줄 한 번에 붙여넣기</button>
         </div>
         <div class="sub">▲▼로 순서를 바꿀 수 있어요. 작품 사진은 과목과 상관없이 과정 전체에 올라갑니다.</div>
       </div>

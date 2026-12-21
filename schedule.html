@@ -270,9 +270,9 @@ function render(){
       <div class="kr"><b>퍼스트아카데미 동탄점 수업 일정</b><br>제과·제빵·바리스타 개강 일정과 이달의 원데이 클래스</div>
     </div>
     <div class="acts">
-      <a class="btn gold hl" href="./${EDIT?'?edit=1':''}">📖 교육과정 보기 ›</a>
-      <a class="btn ghost" href="tel:031-8077-2432">📞 상담 031-8077-2432</a>
-      ${EDIT?`<button class="btn ghost" data-act="copy">🔗 수강생용 링크 복사</button>`:''}
+      <a class="btn gold hl" href="./${EDIT?'?edit=1':''}">교육과정 보기 ›</a>
+      <a class="btn ghost" href="tel:031-8077-2432">상담 031-8077-2432</a>
+      ${EDIT?`<button class="btn ghost" data-act="copy">수강생용 링크 복사</button>`:''}
     </div>
   </div></header>
   <div class="wrap">
@@ -283,8 +283,8 @@ function render(){
       <button class="btn" data-act="past">${st.showPast?'지난 일정 숨기기':'지난 일정도 보기'}</button>
       <span style="flex:1"></span>
       <input id="pm-month" type="month" value="${st.pmonth||nextMonth()}" style="height:40px;border:1px solid var(--line);border-radius:999px;padding:0 14px;background:#fff" title="인쇄할 달"/>
-      <button class="btn dark" data-act="mprint" data-v="바리스타">🖨 바리스타 인쇄</button>
-      <button class="btn dark" data-act="mprint" data-v="베이킹">🖨 베이킹 인쇄</button>
+      <button class="btn dark" data-act="mprint" data-v="바리스타">바리스타 인쇄</button>
+      <button class="btn dark" data-act="mprint" data-v="베이킹">베이킹 인쇄</button>
     </div>`:''}
 
     ${st.grp!=="원데이" ? (groups.filter(x=>show(x.g)).map(x=>`
@@ -296,7 +296,7 @@ function render(){
       <div class="grp-title"><span class="e">ONE DAY</span><b>이달의 원데이 클래스</b></div>
       ${EDIT?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
         <button class="btn gold" data-act="poster">＋ 원데이 포스터 올리기</button>
-        <a class="btn" href="${POSTER_TOOL}" target="_blank" rel="noopener">🗓 포스터 생성기 열기</a>
+        <a class="btn" href="${POSTER_TOOL}" target="_blank" rel="noopener">포스터 생성기 열기</a>
       </div>`:''}
       ${posters.length ? `<div class="ptip" style="margin:0 0 12px">포스터를 누르면 크게 볼 수 있어요</div><div class="posters">${posters.map(p=>`<div class="poster">
           ${posterSrc[p.month]?`<img src="${posterSrc[p.month].src}" alt="${esc(monthLabel(p.month))} 원데이 클래스" data-act="zoom"/>`:`<div class="pload">포스터 불러오는 중…</div>`}
@@ -309,7 +309,7 @@ function render(){
     <div class="contact">
       <div><div class="e">FIRST BARISTA &amp; BAKING ACADEMY</div>
         <div class="k">퍼스트아카데미 동탄점 · 경기 화성시 동탄오산로 86-7 프리미엄빌2 3층<br>동탄역 2번 출구 도보 5분 · 상담·수업 시 주차 무료</div></div>
-      <a class="btn gold" href="tel:031-8077-2432">📞 031-8077-2432</a>
+      <a class="btn gold" href="tel:031-8077-2432">031-8077-2432</a>
     </div>
   </div>`;
   window.scrollTo(0,y);
