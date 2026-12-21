@@ -43,6 +43,8 @@ img{display:block}
 .pill.dark{background:var(--navy);color:#fff;border-color:var(--navy)}
 .pill.gold{background:var(--gold);color:#fff;border-color:var(--gold)}
 .pill.sm{height:32px;padding:0 13px;font-size:13px}
+.pill.hl{height:40px;padding:0 18px;font-size:15px;font-weight:800;box-shadow:0 4px 14px rgba(168,131,79,.38)}
+.pill.hl:hover{filter:brightness(1.07)}
 .edit-bar{background:var(--gold);color:#fff;font-size:13px;font-weight:600;text-align:center;padding:5px;flex:none}
 .edit-bar.admin{background:var(--navy)}
 
@@ -881,7 +883,7 @@ function topbar(){
     ${c ? `<button class="back" data-act="home">‹ 전체 과정</button>` : `<img class="logo" src="${LOGO}" alt="퍼스트아카데미"/>`}
     <div class="sp"></div>
     <span class="brand">FIRST BARISTA &amp; BAKING ACADEMY</span>
-    <a class="pill sm" href="schedule.html${Q}" style="text-decoration:none">📅 수업 일정</a>
+    <a class="pill gold hl" href="schedule.html${Q}" style="text-decoration:none">📅 수업 일정 보기 ›</a>
     ${ADMIN?`<button class="pill sm" data-act="copy-link">🔗 수강생용 링크</button>
     <button class="pill sm ${st.editing?'gold':''}" data-act="toggle-edit">${st.editing?'✓ 편집 완료':'✎ 편집'}</button>`:''}
   </div></div>`;

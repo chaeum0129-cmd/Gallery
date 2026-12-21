@@ -37,6 +37,8 @@ img{display:block}
 .btn.dark{background:var(--navy);border-color:var(--navy);color:#fff}
 .btn.ghost{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.3);color:#fff}
 .btn.sm{height:32px;padding:0 12px;font-size:13px}
+.btn.hl{height:46px;padding:0 22px;font-size:16px;font-weight:800;box-shadow:0 4px 16px rgba(168,131,79,.45)}
+.btn.hl:hover{filter:brightness(1.07)}
 .btn.red{color:#c0392b;border-color:#f0c4bd}
 
 .wrap{max-width:960px;margin:0 auto;padding:22px 20px 60px}
@@ -268,9 +270,9 @@ function render(){
       <div class="kr"><b>퍼스트아카데미 동탄점 수업 일정</b><br>제과·제빵·바리스타 개강 일정과 이달의 원데이 클래스</div>
     </div>
     <div class="acts">
-      <a class="btn ghost" href="./${EDIT?'?edit=1':''}">📖 교육과정 보기</a>
+      <a class="btn gold hl" href="./${EDIT?'?edit=1':''}">📖 교육과정 보기 ›</a>
       <a class="btn ghost" href="tel:031-8077-2432">📞 상담 031-8077-2432</a>
-      ${EDIT?`<button class="btn gold" data-act="copy">🔗 수강생용 링크 복사</button>`:''}
+      ${EDIT?`<button class="btn ghost" data-act="copy">🔗 수강생용 링크 복사</button>`:''}
     </div>
   </div></header>
   <div class="wrap">
