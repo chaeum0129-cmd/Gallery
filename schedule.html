@@ -321,7 +321,7 @@ function courseHTML(x){
       ${x.c&&(EDIT||(x.c.sessions||[]).length||(x.c.tracks||[]).length)?`<a href="./${EDIT?"?edit=1":""}#/c/${encodeURIComponent(x.c.id)}">과정 자세히 ›</a>`:''}</div>
     ${x.rows.map(r=>{
       if(r.always) return `<div class="row ${EDIT?'edit':''}" ${EDIT?`data-act="edit" data-id="${r.id}"`:''}>
-        <div class="date"><div class="m">매주</div><div class="d" style="font-size:19px">상시</div><div class="w">개강</div></div>
+        <div class="date"><div class="m">매주</div><div class="d" style="font-family:Pretendard,'Noto Sans KR',sans-serif;font-size:18px;font-weight:800;letter-spacing:-.5px;margin:2px 0">상시</div><div class="w">개강</div></div>
         <div class="info">
           <div class="t">${r.track?`<span class="trk">${esc(r.track)}</span>`:''}상시 개강 <span style="font-weight:600;color:var(--mute);font-size:14px">원하는 주에 시작</span></div>
           ${r.when?`<div class="s">${esc(r.when)}</div>`:''}
@@ -332,7 +332,7 @@ function courseHTML(x){
       const d=parseD(r.start), past=(r.end||r.start||"9")<t, started=r.start&&r.start<=t&&!past;
       const stt = past?"closed":(r.status||"open");
       return `<div class="row ${EDIT?'edit':''} ${past?'past':''}" ${EDIT?`data-act="edit" data-id="${r.id}"`:''}>
-        <div class="date">${d?`<div class="m">${d.getMonth()+1}월</div><div class="d">${d.getDate()}</div><div class="w">${W[d.getDay()]}요일</div>`:`<div class="m">개강일</div><div class="d" style="font-size:18px">미정</div>`}</div>
+        <div class="date">${d?`<div class="m">${d.getMonth()+1}월</div><div class="d">${d.getDate()}</div><div class="w">${W[d.getDay()]}요일</div>`:`<div class="m">개강일</div><div class="d" style="font-family:Pretendard,'Noto Sans KR',sans-serif;font-size:17px;font-weight:800;margin:2px 0">미정</div>`}</div>
         <div class="info">
           <div class="t">${r.track?`<span class="trk">${esc(r.track)}</span>`:''}${d?`${d.getMonth()+1}월 ${d.getDate()}일 개강`:'개강일 문의'}${r.end?` <span style="font-weight:600;color:var(--mute);font-size:14px">~ ${parseD(r.end).getMonth()+1}/${parseD(r.end).getDate()}</span>`:''}</div>
           ${r.when?`<div class="s">${esc(r.when)}</div>`:''}
