@@ -194,7 +194,32 @@ const STATUS = {open:"모집중",soon:"마감임박",closed:"마감"};
 
 /* ── 데이터 ── */
 db.collection(COL_C).onSnapshot(s=>{ st.courses=s.docs.filter(d=>d.id!=="_meta").map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order??999)-(b.order??999)); st.ready.c=true; render(); });
-db.collection(COL_S).onSnapshot(s=>{ st.rows=s.docs.map(d=>({id:d.id,...d.data()})); st.ready.s=true; render(); },e=>{console.error(e);toast("일정을 불러오지 못했어요");});
+db.collection(COL_S).onSnapshot(s=>{ st.rows=s.docs.filter(d=>!d.id.startsWith("_")).map(d=>({id:d.id,...d.data()})); st.ready.s=true; render(); },e=>{console.error(e);toast("일정을 불러오지 못했어요");});
+
+/* 상시 개강반 기본 일정 (한 번만 넣음 — 지워도 다시 생기지 않음) */
+const ALWAYS_SEED = [
+  {courseId:"pastry-cert", track:"평일반", when:"월·수 19:00~22:00"},
+  {courseId:"bread-cert",  track:"평일반", when:"화·목 19:00~22:30"},
+  {courseId:"pastry-cert", track:"주말반", when:"토 10:00~13:00"},
+  {courseId:"bread-cert",  track:"주말반", when:"토 14:00~17:30"},
+  {courseId:"baking-basic",track:"평일반", when:"화·목 19:00~22:00"},
+  {courseId:"baking-basic",track:"주말반", when:"주말 10:00~13:00"}];
+(async()=>{
+  try{
+    const m=db.collection(COL_S).doc("_seed_always");
+    if((await m.get({source:"server"})).exists) return;
+    const cs=await db.collection(COL_C).get({source:"server"});
+    const b=db.batch(), now=Date.now();
+    if(!cs.docs.some(d=>d.id==="baking-basic")){
+      const br=cs.docs.find(d=>d.id==="bread-cert"), o=br?(br.data().order??0)+0.5:999;
+      b.set(db.collection(COL_C).doc("baking-basic"),{name:"제과제빵 베이직",group:"베이킹",category:"베이킹 클래스",order:o,unit:"회차",icon:"🥐",
+        summary:"",career:"",sessions:[],extras:[],tracks:[],photoCount:0,cover:null,coverPhotoId:null,updatedTs:now});
+    }
+    ALWAYS_SEED.forEach((x,i)=>b.set(db.collection(COL_S).doc(),{...x,group:"",courseName:x.courseId==="baking-basic"?"제과제빵 베이직":"",always:true,start:"",end:"",status:"open",note:"",ord:i,ts:now+i,updatedTs:now}));
+    b.set(m,{at:now});
+    await b.commit();
+  }catch(e){ console.warn("seed",e); }
+})();
 db.collection(COL_O).onSnapshot(s=>{
   st.posters=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.month||"").localeCompare(b.month||""));
   st.ready.o=true; render();
@@ -214,18 +239,18 @@ db.collection(COL_O).onSnapshot(s=>{
 function render(){
   if(!(st.ready.c&&st.ready.s&&st.ready.o)) return;
   const y=window.scrollY, t=today();
-  const upcoming = st.rows.filter(r=>EDIT&&st.showPast || (r.end||r.start||"")>=t || !r.start);
+  const upcoming = st.rows.filter(r=>r.always || EDIT&&st.showPast || (r.end||r.start||"")>=t || !r.start);
   // 월 선택: 일정이 있는 달만 버튼으로
   const curM=t.slice(0,7);
-  const months=[...new Set([...upcoming.map(r=>(r.start||"").slice(0,7)).filter(Boolean),
+  const months=[...new Set([...upcoming.filter(r=>!r.always).map(r=>(r.start||"").slice(0,7)).filter(Boolean),
                             ...st.posters.map(p=>p.month).filter(m=>m&&(EDIT||m>=curM))])].sort();
   if(st.month!=="all" && !months.includes(st.month)) st.month="all";
-  const visible = st.month==="all" ? upcoming : upcoming.filter(r=>(r.start||"").startsWith(st.month));
+  const visible = st.month==="all" ? upcoming : upcoming.filter(r=>r.always||(r.start||"").startsWith(st.month));
   const byCourse = new Map();
   visible.forEach(r=>{ const k=r.courseId||("_"+(r.courseName||"")); if(!byCourse.has(k)) byCourse.set(k,[]); byCourse.get(k).push(r); });
   const courseList = [...byCourse.entries()].map(([k,rows])=>{
     const c=st.courses.find(x=>x.id===k); return {k,c,name:c?c.name:(rows[0].courseName||"기타"),grp:c?groupOf(c):(rows[0].group||"기타"),order:c?(c.order??999):9999,
-      rows:rows.sort((a,b)=>(a.start||"9").localeCompare(b.start||"9")||(a.ord||0)-(b.ord||0))};
+      rows:rows.sort((a,b)=>(b.always?1:0)-(a.always?1:0)||(a.start||"9").localeCompare(b.start||"9")||(a.ord||0)-(b.ord||0))};
   }).sort((a,b)=>a.order-b.order);
   const curMonth=t.slice(0,7);
   const posters = st.posters.filter(p=>(EDIT || (p.month||"")>=curMonth) && (st.month==="all" || p.month===st.month));
@@ -293,8 +318,17 @@ function courseHTML(x){
   const t=today();
   return `<div class="course">
     <div class="course-h"><b>${esc(x.name)}</b>${x.c&&x.c.category?`<span class="cat">${esc(x.c.category)}</span>`:''}
-      ${x.c?`<a href="./${EDIT?"?edit=1":""}#/c/${encodeURIComponent(x.c.id)}">과정 자세히 ›</a>`:''}</div>
+      ${x.c&&(EDIT||(x.c.sessions||[]).length||(x.c.tracks||[]).length)?`<a href="./${EDIT?"?edit=1":""}#/c/${encodeURIComponent(x.c.id)}">과정 자세히 ›</a>`:''}</div>
     ${x.rows.map(r=>{
+      if(r.always) return `<div class="row ${EDIT?'edit':''}" ${EDIT?`data-act="edit" data-id="${r.id}"`:''}>
+        <div class="date"><div class="m">매주</div><div class="d" style="font-size:19px">상시</div><div class="w">개강</div></div>
+        <div class="info">
+          <div class="t">${r.track?`<span class="trk">${esc(r.track)}</span>`:''}상시 개강 <span style="font-weight:600;color:var(--mute);font-size:14px">원하는 주에 시작</span></div>
+          ${r.when?`<div class="s">${esc(r.when)}</div>`:''}
+          ${r.note?`<div class="n">${esc(r.note)}</div>`:''}
+        </div>
+        <span class="badge ${r.status||'open'}">${STATUS[r.status]||'모집중'}</span>
+      </div>`;
       const d=parseD(r.start), past=(r.end||r.start||"9")<t, started=r.start&&r.start<=t&&!past;
       const stt = past?"closed":(r.status||"open");
       return `<div class="row ${EDIT?'edit':''} ${past?'past':''}" ${EDIT?`data-act="edit" data-id="${r.id}"`:''}>
@@ -337,7 +371,8 @@ function renderEditor(){
       </div>
       <div class="fl"><label>요일 · 시간</label><input id="f-when" value="${esc(d.when)}" placeholder="예: 화·목 19:00~22:00"/>
         <div class="sub">과정과 반을 고르면 커리큘럼에 적힌 시간이 자동으로 들어가요. 필요하면 고쳐 쓰세요.</div></div>
-      <div class="two">
+      <label style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700"><input id="f-always" type="checkbox" ${d.always?'checked':''} style="width:18px;height:18px"/>상시 개강 <span style="color:var(--mute);font-weight:500;font-size:12.5px">(개강일 없이 매달 계속 안내)</span></label>
+      <div class="two" ${d.always?'style="display:none"':''}>
         <div class="fl"><label>개강일</label><input id="f-start" type="date" value="${esc(d.start)}"/></div>
         <div class="fl"><label>종강일 (선택 · 인쇄에 표시)</label><input id="f-end" type="date" value="${esc(d.end)}"/></div>
       </div>
@@ -355,7 +390,7 @@ function renderEditor(){
 function readDraft(){
   const d=st.draft, q=i=>document.getElementById(i);
   d.courseId=q("f-course").value; d.track=q("f-track").value.trim(); d.status=q("f-status").value;
-  d.when=q("f-when").value.trim(); d.start=q("f-start").value; d.end=q("f-end").value; d.note=q("f-note").value.trim();
+  d.when=q("f-when").value.trim(); d.start=q("f-start").value; d.end=q("f-end").value; d.note=q("f-note").value.trim(); d.always=!!q("f-always")?.checked;
   const c=st.courses.find(x=>x.id===d.courseId); d.courseName=c?c.name:d.courseName;
   if(d.courseId==="__new"){ d.courseName=(q("f-newname")?.value||"").trim(); d.group=q("f-newgrp")?.value||d.group; if(q("f-mkcur")) d.mkcur=q("f-mkcur").checked; }
 }
@@ -370,6 +405,7 @@ document.addEventListener("change",e=>{
   if(e.target.id==="f-course"){ readDraft(); if(st.draft.courseId==="__new"){ renderEditor(); return; } const c=st.courses.find(x=>x.id===st.draft.courseId);
     if(c&&(c.tracks||[]).length&&!st.draft.track) st.draft.track=c.tracks[0].name; renderEditor(); autoWhen(); }
   if(e.target.id==="f-track"){ readDraft(); autoWhen(); }
+  if(e.target.id==="f-always"){ readDraft(); renderEditor(); }
 });
 async function saveDraft(){
   readDraft(); const d=st.draft;
@@ -385,7 +421,7 @@ async function saveDraft(){
       courseId=ref.id;
     }
   }
-  const data={courseId,group:courseId?"":d.group,courseName:d.courseName,track:d.track,when:d.when,start:d.start,end:d.end,status:d.status,note:d.note,updatedTs:Date.now()};
+  const data={courseId,group:courseId?"":d.group,courseName:d.courseName,track:d.track,when:d.when,start:d.always?"":d.start,end:d.always?"":d.end,always:!!d.always,status:d.status,note:d.note,updatedTs:Date.now()};
   try{
     if(d.id) await db.collection(COL_S).doc(d.id).update(data); else await db.collection(COL_S).add({...data,ts:Date.now()});
     $layer.innerHTML=""; st.draft=null; toast("저장했어요");
@@ -442,18 +478,18 @@ function rowName(r){ const c=st.courses.find(x=>x.id===r.courseId); return c?c.n
 async function printMonth(only){
   const ym=document.getElementById("pm-month")?.value || nextMonth(); st.pmonth=ym;
   const [Y,M]=ym.split("-").map(Number);
-  const inMonth=st.rows.filter(r=>(r.start||"").startsWith(ym));
+  const inMonth=st.rows.filter(r=>r.always||(r.start||"").startsWith(ym));
   if(!inMonth.some(r=>rowGroup(r)===only)){ toast(`${M}월 ${only} 개강 일정이 없어요`); return; }
   const order=r=>{ const c=st.courses.find(x=>x.id===r.courseId); return c?(c.order??999):9999; };
   const section=g=>{
     const rows=inMonth.filter(r=>rowGroup(r)===g);
     const by=new Map(); rows.forEach(r=>{ const k=rowName(r).replace(/\s+/g,""); if(!by.has(k)) by.set(k,[]); by.get(k).push(r); });
-    const groups=[...by.values()].map(rs=>rs.sort((a,b)=>(a.start||"").localeCompare(b.start||""))).sort((a,b)=>order(a[0])-order(b[0])||rowName(a[0]).localeCompare(rowName(b[0])));
+    const groups=[...by.values()].map(rs=>rs.sort((a,b)=>(b.always?1:0)-(a.always?1:0)||(a.start||"").localeCompare(b.start||""))).sort((a,b)=>order(a[0])-order(b[0])||rowName(a[0]).localeCompare(rowName(b[0])));
     const fd=x=>{ const d=parseD(x); return `${d.getMonth()+1}월 ${d.getDate()}일 (${W[d.getDay()]})`; };
     const body = groups.map(rs=>rs.map((r,i)=>
       `<tr class="${i===0?'first':''}">${i===0?`<td class="cn" rowspan="${rs.length}">${esc(rowName(r))}</td>`:''}
         <td>${esc(r.track||"—")}</td><td>${esc(r.when||"")}</td>
-        <td class="dt">${fd(r.start)}${r.end&&r.end!==r.start?`<span class="til">~ ${fd(r.end)}</span>`:''}</td></tr>`).join("")).join("");
+        <td class="dt">${r.always?'상시 개강':fd(r.start)}${!r.always&&r.end&&r.end!==r.start?`<span class="til">~ ${fd(r.end)}</span>`:''}</td></tr>`).join("")).join("");
     return `<div class="sec"><div class="lt"><span class="e">${g==="베이킹"?"BAKING":"BARISTA"}</span>${g}</div>
       ${rows.length?`<table class="lst"><thead><tr><th style="width:30%">과정</th><th style="width:11%">반</th><th>요일 · 시간</th><th style="width:30%">수업 일정</th></tr></thead><tbody>${body}</tbody></table>`
         :`<div class="none">${M}월 ${g} 개강 일정이 아직 없어요.</div>`}</div>`;
