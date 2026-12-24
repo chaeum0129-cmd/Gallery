@@ -709,6 +709,39 @@ async function applyRice(){
   await b.commit();
 }
 
+/* 트렌디 조리빵 마스터 클래스 — 12회차 (직접 입력해 둔 내용이 있으면 그대로 두고 빈 칸만 채움) */
+const SAVORY = {
+  summary:"카페 인기 조리빵부터 100% 쌀 도우 피자까지, 한 끼가 되는 빵 12가지를 만드는 과정",
+  sessions:RT([
+    ["치즈 온 더 에그 토스트 번","브리오슈 반죽 틀 성형 · 통달걀 & 체다·파마산 토핑"],
+    ["에그 마요 사라다빵","소프트 핫도그번 성형 · 에그·감자·콘 샐러드 필링"],
+    ["감자 콘치즈 고로케","오븐 베이크드 크러스트 · 매쉬드 감자 & 콘치즈 포앙"],
+    ["어니언 베이컨 크림 바게트","미니 바게트 성형 & 크림 소스 · 볶은 양파·베이컨 치즈 토핑"],
+    ["페퍼로니 피자 바게트","오픈 바게트 성형 & 피자 소스 · 페퍼로니·모짜렐라·올리브 토핑"],
+    ["할라피뇨 체다 치즈 치아바타","고수분 반죽 폴딩 기법 · 할라피뇨 & 체다치즈 배합"],
+    ["포테이토 베이컨 포카치아","올리브오일 반죽 딤플링 · 감자·베이컨·올리브 토핑"],
+    ["100% 쌀 도우 피자","쌀가루 100% 도우 반죽 · 고구마무스 크러스트 & 페퍼로니"],
+    ["통소시지 페스츄리 롤","데니쉬 결 살리기 & 성형 · 통소시지 롤링 & 체다 드리즐"],
+    ["잠봉뵈르","하드계열 수제 바게트 베이킹 · 고메버터 & 잠봉햄 레이어링"],
+    ["에그 베이컨 소금빵","버터 동굴 소금빵 성형 · 스크램블 에그 & 베이컨 샌드"],
+    ["콰트로 포르마지 갈릭 브레드","4종 치즈 블렌딩 필링 · 허니 갈릭 버터 글레이징"]]),
+  career:"수업 특징\n· 한 과정에서 배우는 다양한 반죽 — 브리오슈·바게트·치아바타·포카치아·데니쉬·소금빵·쌀 도우\n· 빵과 요리를 함께 — 소스·필링·토핑·샌드까지 직접 만들어 완성\n· 카페 메뉴로 응용하기 좋은 구성 — 식사빵·샌드위치·피자를 고루 경험\n\n이런 분께 추천해요\n· 베이커리 카페 창업이나 신메뉴를 준비하는 분\n· 기능사 취득 후 실전 메뉴를 넓히고 싶은 분\n· 식사가 되는 빵을 직접 만들고 싶은 취미 베이커\n\n수업 안내\n· 정원: 소수정예 밀착 지도\n· 대상: 취미, 카페 창업, 베이커리 전문가 과정"
+};
+let applyingSavory=false;
+async function applySavory(){
+  if(applyingSavory) return; applyingSavory=true;
+  const b=db.batch(), c=st.list.find(x=>x.id==="trendy-savory");
+  if(c){
+    const upd={updatedTs:Date.now()};
+    if(!(c.sessions||[]).length && !(c.tracks||[]).length){ upd.sessions=SAVORY.sessions; upd.unit="회차"; }
+    if(!c.summary) upd.summary=SAVORY.summary;
+    if(!c.career) upd.career=SAVORY.career;
+    b.update(db.collection(COL_C).doc(c.id),upd);
+  }
+  b.update(db.collection(COL_C).doc("_meta"),{v14:true});
+  await b.commit();
+}
+
 /* 제과·제빵기능사 시험 정보 + 수업 시간 변경 */
 const EXAM = {
   "pastry-cert": "필기\n· 과목: 과자류 재료, 제조 및 위생관리\n· 객관식 60문항 (4지선다) · 60분 · 60점 이상 합격\n\n실기\n· 공개된 20품목 중 1품목 출제 — Q넷 실기 공개문제 https://url.kr/jadn8g\n· 실기 준비물 목록 https://url.kr/gtptr8\n\n시행기관 · 응시료\n· 한국산업인력공단 www.q-net.or.kr\n· 필기 14,500원 / 실기 29,500원\n· 필기·실기 시험일정 https://url.kr/6zvfsy\n\n공부 자료\n· 추천 교재: 에듀윌, 크라운, 빵선생\n· 필기 요점정리 https://url.kr/ksrar7 (비밀번호: 퍼스트화성)",
@@ -791,7 +824,7 @@ async function applyContent(){
 let syncing=false;
 async function syncData(meta){
   if(syncing) return; syncing=true;
-  const steps=[["v2",addMaster],["v3",applyMenu],["v4",removeOld],["v5",diplomaFix],["v6",removeKbca],["v7",applyContent],["v8",addCakeMaster],["v9",applySchedule],["v10",applyExam],["v11",applyCert],["v12",applySca],["v13",applyRice]];
+  const steps=[["v2",addMaster],["v3",applyMenu],["v4",removeOld],["v5",diplomaFix],["v6",removeKbca],["v7",applyContent],["v8",addCakeMaster],["v9",applySchedule],["v10",applyExam],["v11",applyCert],["v12",applySca],["v13",applyRice],["v14",applySavory]];
   const fails=[];
   for(const [k,fn] of steps){
     if(meta[k]) continue;
