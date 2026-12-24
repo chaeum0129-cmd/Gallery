@@ -742,6 +742,46 @@ async function applySavory(){
   await b.commit();
 }
 
+/* 제과제빵 베이직 — 제과 6회 · 제빵 6회 (직접 입력해 둔 내용이 있으면 그대로 두고 빈 칸만 채움) */
+const BASIC_WHEN = "6회 · 화·목 19:00~22:00 / 주말 10:00~13:00";
+const BASIC = {
+  summary:"기능사 도전 전, 인기 메뉴로 기본기를 익히는 입문 과정 — 제과 6회 + 제빵 6회",
+  tracks:[
+    {id:"pastry",name:"제과 베이직",when:BASIC_WHEN,sessions:RT([
+      ["초코제니쿠키","버터 크림화와 초코 반죽 · 별깍지로 모양 짜기"],
+      ["당근케이크","당근을 넣은 촉촉한 시트 · 크림치즈 프로스팅 샌드"],
+      ["레몬큐브파운드케이크","파운드 반죽의 기본 · 큐브 틀 굽기 & 레몬 글레이즈"],
+      ["마카롱","머랭과 마카로나주 익히기 · 꼬끄 짜기 & 필링 샌드"],
+      ["쿠키슈","슈 반죽과 바삭한 쿠키 토핑 · 커스터드 크림 충전"],
+      ["에그타르트","타르트지 만들기와 성형 · 에그 필링 채워 굽기"]])},
+    {id:"bread",name:"제빵 베이직",when:BASIC_WHEN,sessions:RT([
+      ["소금빵","반죽 밀어 펴기와 버터 말기 · 겉은 바삭, 속은 촉촉하게"],
+      ["단팥생크림빵","단과자 반죽 & 앙금 싸기 · 생크림 충전"],
+      ["튀김소보로빵","소보로 토핑 만들기 · 기름 온도 맞춰 튀기기"],
+      ["피자","피자 반죽 발효와 성형 · 소스·토핑 올려 굽기"],
+      ["참깨스틱","길게 밀어 펴는 스틱 성형 · 참깨 입히기 & 초콜릿 데코"],
+      ["시나몬롤빵","시나몬 필링 펴고 말기 · 일정하게 자르기 & 글레이즈"]])}],
+  career:"이런 분께 추천해요\n· 베이킹을 처음 시작하는 분\n· 제과·제빵기능사 과정 전에 기초를 다지고 싶은 분\n· 좋아하는 메뉴로 재미있게 배우고 싶은 분\n\n수업 특징\n· 기능사 품목을 응용한 인기 메뉴 구성\n· 반죽·성형·굽기까지 기본 공정을 차근차근\n· 쿠키·케이크·슈·타르트부터 단과자빵·튀김빵·롤까지 고루 경험\n\n다음 단계\n· 베이직 → 제과기능사 · 제빵기능사"
+};
+let applyingBasic=false;
+async function applyBasic(){
+  if(applyingBasic) return; applyingBasic=true;
+  const b=db.batch(), id="baking-basic", ref=db.collection(COL_C).doc(id), c=st.list.find(x=>x.id===id);
+  if(c){
+    const upd={updatedTs:Date.now()};
+    if(!(c.sessions||[]).length && !(c.tracks||[]).some(t=>(t.sessions||[]).length)){ upd.tracks=BASIC.tracks; upd.sessions=BASIC.tracks[0].sessions; upd.unit="회차"; }
+    if(!c.summary) upd.summary=BASIC.summary;
+    if(!c.career) upd.career=BASIC.career;
+    b.update(ref,upd);
+  }else{
+    const br=st.list.find(x=>x.id==="bread-cert");
+    b.set(ref,{name:"제과제빵 베이직",group:"베이킹",category:"베이킹 클래스",order:(br?.order??1)+0.5,unit:"회차",icon:"",
+      summary:BASIC.summary,career:BASIC.career,tracks:BASIC.tracks,sessions:BASIC.tracks[0].sessions,extras:[],photoCount:0,cover:null,coverPhotoId:null,updatedTs:Date.now()});
+  }
+  b.update(db.collection(COL_C).doc("_meta"),{v15:true});
+  await b.commit();
+}
+
 /* 제과·제빵기능사 시험 정보 + 수업 시간 변경 */
 const EXAM = {
   "pastry-cert": "필기\n· 과목: 과자류 재료, 제조 및 위생관리\n· 객관식 60문항 (4지선다) · 60분 · 60점 이상 합격\n\n실기\n· 공개된 20품목 중 1품목 출제 — Q넷 실기 공개문제 https://url.kr/jadn8g\n· 실기 준비물 목록 https://url.kr/gtptr8\n\n시행기관 · 응시료\n· 한국산업인력공단 www.q-net.or.kr\n· 필기 14,500원 / 실기 29,500원\n· 필기·실기 시험일정 https://url.kr/6zvfsy\n\n공부 자료\n· 추천 교재: 에듀윌, 크라운, 빵선생\n· 필기 요점정리 https://url.kr/ksrar7 (비밀번호: 퍼스트화성)",
@@ -824,7 +864,7 @@ async function applyContent(){
 let syncing=false;
 async function syncData(meta){
   if(syncing) return; syncing=true;
-  const steps=[["v2",addMaster],["v3",applyMenu],["v4",removeOld],["v5",diplomaFix],["v6",removeKbca],["v7",applyContent],["v8",addCakeMaster],["v9",applySchedule],["v10",applyExam],["v11",applyCert],["v12",applySca],["v13",applyRice],["v14",applySavory]];
+  const steps=[["v2",addMaster],["v3",applyMenu],["v4",removeOld],["v5",diplomaFix],["v6",removeKbca],["v7",applyContent],["v8",addCakeMaster],["v9",applySchedule],["v10",applyExam],["v11",applyCert],["v12",applySca],["v13",applyRice],["v14",applySavory],["v15",applyBasic]];
   const fails=[];
   for(const [k,fn] of steps){
     if(meta[k]) continue;
