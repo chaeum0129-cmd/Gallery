@@ -351,6 +351,12 @@ function openEditor(r){
   if(r && !st.courses.some(x=>x.id===r.courseId)){ st.draft.courseId="__new"; st.draft.mkcur=false; }
   renderEditor();
 }
+/* 커리큘럼에 없이 이름만 직접 입력했던 과정들 (다시 고를 수 있게) */
+function freeCourses(){
+  const m=new Map();
+  st.rows.forEach(r=>{ if(st.courses.some(x=>x.id===r.courseId)) return; const n=(r.courseName||"").trim(); if(n&&!m.has(n)) m.set(n,{name:n,group:r.group||"베이킹"}); });
+  return [...m.values()].sort((a,b)=>a.group.localeCompare(b.group)||a.name.localeCompare(b.name));
+}
 function trackOptions(c){ return c&&Array.isArray(c.tracks)&&c.tracks.length ? c.tracks : [{name:"평일반"},{name:"주말반"}]; }
 function renderEditor(){
   const d=st.draft, c=st.courses.find(x=>x.id===d.courseId);
@@ -360,6 +366,7 @@ function renderEditor(){
     <div class="mb">
       <div class="fl"><label>과정</label><select id="f-course"><option value="">과정을 고르세요</option>
         <optgroup label="베이킹">${opt("베이킹")}</optgroup><optgroup label="바리스타">${opt("바리스타")}</optgroup>
+        ${freeCourses().length?`<optgroup label="직접 입력했던 과정">${freeCourses().map((f,i)=>`<option value="__free:${i}">${esc(f.name)}</option>`).join("")}</optgroup>`:''}
         <option value="__new" ${d.courseId==="__new"?'selected':''}>＋ 새 과정 직접 입력</option></select></div>
       ${d.courseId==="__new"?`<div class="two">
         <div class="fl"><label>새 과정 이름</label><input id="f-newname" value="${esc(d.courseName)}" placeholder="예: 원데이 케이크 클래스"/></div>
@@ -404,6 +411,13 @@ function autoWhen(){
 document.addEventListener("change",e=>{
   if(e.target.id==="pm-month"){ st.pmonth=e.target.value; return; }
   if(!st.draft) return;
+  if(e.target.id==="f-course" && e.target.value.startsWith("__free:")){
+    const f=freeCourses()[+e.target.value.slice(7)]; readDraft();
+    Object.assign(st.draft,{courseId:"__new",courseName:f.name,group:f.group,mkcur:false});
+    const last=st.rows.filter(r=>(r.courseName||"").trim()===f.name).sort((a,b)=>(b.start||"").localeCompare(a.start||""))[0];
+    if(last&&!st.draft.when){ st.draft.track=last.track||st.draft.track; st.draft.when=last.when||""; }
+    renderEditor(); return;
+  }
   if(e.target.id==="f-course"){ readDraft(); if(st.draft.courseId==="__new"){ renderEditor(); return; } const c=st.courses.find(x=>x.id===st.draft.courseId);
     if(c&&(c.tracks||[]).length&&!st.draft.track) st.draft.track=c.tracks[0].name; renderEditor(); autoWhen(); }
   if(e.target.id==="f-track"){ readDraft(); autoWhen(); }
