@@ -285,8 +285,7 @@ function render(){
       <button class="btn dark" data-act="add">＋ 개강 일정 추가</button>
       <button class="btn" data-act="past">${st.showPast?'지난 일정 숨기기':'지난 일정도 보기'}</button>
       <span style="flex:1"></span>
-      <input id="pm-month" type="month" value="${st.pmonth||nextMonth()}" style="height:40px;border:1px solid var(--line);border-radius:999px;padding:0 14px;background:#fff" title="인쇄 시작 달"/>
-      <select id="pm-span" title="인쇄 기간" style="height:40px;border:1px solid var(--line);border-radius:999px;padding:0 12px;background:#fff;font-weight:700">${[1,2].map(n=>`<option value="${n}" ${(st.pspan||1)==n?'selected':''}>${n}개월</option>`).join("")}</select>
+      <input id="pm-month" type="month" value="${st.pmonth||nextMonth()}" style="height:40px;border:1px solid var(--line);border-radius:999px;padding:0 14px;background:#fff" title="인쇄 시작 달 (이 달부터 2개월)"/>
       <button class="btn dark" data-act="mprint" data-v="바리스타">바리스타 인쇄</button>
       <button class="btn dark" data-act="mprint" data-v="베이킹">베이킹 인쇄</button>
     </div>`:''}
@@ -500,7 +499,7 @@ function rowName(r){ const c=st.courses.find(x=>x.id===r.courseId); return c?c.n
 async function printMonth(only){
   const ym=document.getElementById("pm-month")?.value || nextMonth(); st.pmonth=ym;
   const [Y,M]=ym.split("-").map(Number);
-  const span=+(document.getElementById("pm-span")?.value||st.pspan||1); st.pspan=span;
+  const span=2;   // 직원들이 헷갈리지 않게 2개월 고정
   const yms=[ym]; if(span===2){ const d=new Date(Y,M,1); yms.push(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`); }
   const [Y2,M2]=yms[yms.length-1].split("-").map(Number);
   const period = span===1 ? `${Y}년 ${M}월` : (Y===Y2 ? `${Y}년 ${M}~${M2}월` : `${Y}년 ${M}월 ~ ${Y2}년 ${M2}월`);
