@@ -64,6 +64,8 @@ img{display:block}
 .row:first-of-type{border-top:none}
 .row.edit{cursor:pointer}
 .row.edit:hover{background:#fdfaf5}
+.racts{display:flex;gap:6px;flex:none}
+@media (max-width:640px){.racts{width:100%;justify-content:flex-end}}
 .row.past{opacity:.45}
 .date{flex:none;width:76px;text-align:center;border-right:1px solid var(--line);padding-right:14px}
 .date .m{font-size:12px;color:var(--mute);font-weight:700}
@@ -139,8 +141,9 @@ img{display:block}
 .mp .lt{font-size:15pt;font-weight:800;display:flex;align-items:baseline;gap:3mm}
 .mp .lt .e{font-family:var(--serif);color:var(--gold);letter-spacing:.2em;font-size:11pt;font-weight:400}
 .mp table.lst{width:100%;border-collapse:collapse;margin-top:2.5mm;font-size:11pt;table-layout:fixed}
-.mp .lst th{background:var(--navy);color:#fff;font-weight:700;font-size:10pt;padding:2.2mm 2.5mm;text-align:left}
-.mp .lst td{padding:2.8mm 2.5mm;border-bottom:.35mm solid #8f8778;vertical-align:middle;line-height:1.45;color:#111;font-weight:600}
+.mp .lst th{background:var(--navy);color:#fff;font-weight:700;font-size:10pt;padding:2.2mm 2.5mm;text-align:center}
+.mp .lst td{padding:2.8mm 2.5mm;border-bottom:.35mm solid #8f8778;border-right:.35mm solid #8f8778;vertical-align:middle;text-align:center;line-height:1.45;color:#111;font-weight:600}
+.mp .lst td:last-child{border-right:0}
 .mp .lst tr.first td{border-top:.5mm solid #1e2235}
 .mp .lst td.cn{font-weight:800;font-size:12pt;color:#000;word-break:keep-all;border-right:.35mm solid #8f8778}
 .mp .lst td.dt{font-weight:800;color:#000}
@@ -316,6 +319,7 @@ function render(){
 }
 function monthFull(m){ const [y,mm]=m.split("-"); return `${y}년 ${+mm}월`; }
 function monthLabel(m){ if(!m) return ""; const [y,mm]=m.split("-"); return `${+mm}월`; }
+const rowActs = r => EDIT ? `<span class="racts"><button class="btn sm" data-act="edit" data-id="${r.id}">수정</button><button class="btn sm red" data-act="rdel" data-id="${r.id}">삭제</button></span>` : "";
 function courseHTML(x){
   const t=today();
   return `<div class="course">
@@ -329,7 +333,7 @@ function courseHTML(x){
           ${r.when?`<div class="s">${esc(r.when)}</div>`:''}
           ${r.note?`<div class="n">${esc(r.note)}</div>`:''}
         </div>
-        <span class="badge ${r.status||'open'}">${STATUS[r.status]||'모집중'}</span>
+        <span class="badge ${r.status||'open'}">${STATUS[r.status]||'모집중'}</span>${rowActs(r)}
       </div>`;
       const d=parseD(r.start), past=(r.end||r.start||"9")<t, started=r.start&&r.start<=t&&!past;
       const stt = past?"closed":(r.status||"open");
@@ -340,7 +344,7 @@ function courseHTML(x){
           ${r.when?`<div class="s">${esc(r.when)}</div>`:''}
           ${r.note?`<div class="n">${esc(r.note)}</div>`:''}
         </div>
-        <span class="badge ${started&&stt!=="closed"?'ing':stt}">${past?'종료':started&&stt!=="closed"?'진행중':STATUS[stt]||'모집중'}</span>
+        <span class="badge ${started&&stt!=="closed"?'ing':stt}">${past?'종료':started&&stt!=="closed"?'진행중':STATUS[stt]||'모집중'}</span>${rowActs(r)}
       </div>`;}).join("")}
   </div>`;
 }
@@ -507,7 +511,7 @@ async function printMonth(only){
         <td>${esc(r.track||"—")}</td><td>${esc(r.when||"")}</td>
         <td class="dt">${r.always?'상시 개강':fd(r.start)}${!r.always&&r.end&&r.end!==r.start?`<span class="til">~ ${fd(r.end)}</span>`:''}</td></tr>`).join("")).join("");
     return `<div class="sec"><div class="lt"><span class="e">${g==="베이킹"?"BAKING":"BARISTA"}</span>${g}</div>
-      ${rows.length?`<table class="lst"><thead><tr><th style="width:30%">과정</th><th style="width:11%">반</th><th>요일 · 시간</th><th style="width:30%">수업 일정</th></tr></thead><tbody>${body}</tbody></table>`
+      ${rows.length?`<table class="lst"><thead><tr><th style="width:27%">과정</th><th style="width:15%">반</th><th>요일 · 시간</th><th style="width:29%">수업 일정</th></tr></thead><tbody>${body}</tbody></table>`
         :`<div class="none">${M}월 ${g} 개강 일정이 아직 없어요.</div>`}</div>`;
   };
   document.getElementById("print").innerHTML=`<div class="mp"><div class="mpi" id="mpi">
@@ -542,6 +546,10 @@ document.addEventListener("click",async e=>{
     case "past": st.showPast=!st.showPast; render(); break;
     case "add": openEditor(null); break;
     case "edit": openEditor(st.rows.find(r=>r.id===el.dataset.id)); break;
+    case "rdel": { const r=st.rows.find(x=>x.id===el.dataset.id); if(!r) break;
+      const what=`${rowName(r)} ${r.track||""} ${r.always?"상시 개강":(r.start||"")}`.trim();
+      if(confirm(`이 일정을 지울까요?\n${what}`)){ try{ await db.collection(COL_S).doc(r.id).delete(); toast("지웠어요"); }catch(e){ console.error(e); toast("삭제 실패: "+(e.code||e.message)); } }
+      break; }
     case "dup": readDraft(); st.draft={...st.draft,id:null,start:"",end:""}; renderEditor(); toast("개강일만 바꿔서 저장하세요"); break;
     case "save": saveDraft(); break;
     case "del": if(confirm("이 개강 일정을 지울까요?")){ await db.collection(COL_S).doc(st.draft.id).delete(); $layer.innerHTML=""; st.draft=null; toast("지웠어요"); } break;
