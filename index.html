@@ -745,7 +745,7 @@ async function applySavory(){
 /* 제과제빵 베이직 — 제과 6회 · 제빵 6회 (직접 입력해 둔 내용이 있으면 그대로 두고 빈 칸만 채움) */
 const BASIC_WHEN = "6회 · 화·목 19:00~22:00 / 주말 10:00~13:00";
 const BASIC = {
-  summary:"기능사 도전 전, 인기 메뉴로 기본기를 익히는 입문 과정 — 제과 6회 + 제빵 6회",
+  summary:"인기 메뉴로 기본기를 익히는 베이킹 입문 과정 — 제과 6회 + 제빵 6회",
   tracks:[
     {id:"pastry",name:"제과 베이직",when:BASIC_WHEN,sessions:RT([
       ["초코제니쿠키","버터 크림화와 초코 반죽 · 별깍지로 모양 짜기"],
@@ -775,10 +775,23 @@ async function applyBasic(){
     b.update(ref,upd);
   }else{
     const br=st.list.find(x=>x.id==="bread-cert");
-    b.set(ref,{name:"제과제빵 베이직",group:"베이킹",category:"베이킹 클래스",order:(br?.order??1)+0.5,unit:"회차",icon:"",
+    b.set(ref,{name:"베이킹 베이직 클래스",group:"베이킹",category:"베이킹 클래스",order:(br?.order??1)+0.5,unit:"회차",icon:"",
       summary:BASIC.summary,career:BASIC.career,tracks:BASIC.tracks,sessions:BASIC.tracks[0].sessions,extras:[],photoCount:0,cover:null,coverPhotoId:null,updatedTs:Date.now()});
   }
   b.update(db.collection(COL_C).doc("_meta"),{v15:true});
+  await b.commit();
+}
+
+/* 과정 이름 변경: 제과제빵 베이직 → 베이킹 베이직 클래스 (디저트 수업 대신 이 과정으로 상담) */
+async function renameBasic(){
+  const b=db.batch(), c=st.list.find(x=>x.id==="baking-basic");
+  if(c){
+    const upd={updatedTs:Date.now()};
+    if(!c.name||c.name==="제과제빵 베이직") upd.name="베이킹 베이직 클래스";
+    if(!c.summary||c.summary.startsWith("기능사 도전 전")) upd.summary=BASIC.summary;
+    b.update(db.collection(COL_C).doc(c.id),upd);
+  }
+  b.update(db.collection(COL_C).doc("_meta"),{v16:true});
   await b.commit();
 }
 
@@ -864,7 +877,7 @@ async function applyContent(){
 let syncing=false;
 async function syncData(meta){
   if(syncing) return; syncing=true;
-  const steps=[["v2",addMaster],["v3",applyMenu],["v4",removeOld],["v5",diplomaFix],["v6",removeKbca],["v7",applyContent],["v8",addCakeMaster],["v9",applySchedule],["v10",applyExam],["v11",applyCert],["v12",applySca],["v13",applyRice],["v14",applySavory],["v15",applyBasic]];
+  const steps=[["v2",addMaster],["v3",applyMenu],["v4",removeOld],["v5",diplomaFix],["v6",removeKbca],["v7",applyContent],["v8",addCakeMaster],["v9",applySchedule],["v10",applyExam],["v11",applyCert],["v12",applySca],["v13",applyRice],["v14",applySavory],["v15",applyBasic],["v16",renameBasic]];
   const fails=[];
   for(const [k,fn] of steps){
     if(meta[k]) continue;

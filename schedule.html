@@ -217,10 +217,10 @@ const ALWAYS_SEED = [
     const b=db.batch(), now=Date.now();
     if(!cs.docs.some(d=>d.id==="baking-basic")){
       const br=cs.docs.find(d=>d.id==="bread-cert"), o=br?(br.data().order??0)+0.5:999;
-      b.set(db.collection(COL_C).doc("baking-basic"),{name:"제과제빵 베이직",group:"베이킹",category:"베이킹 클래스",order:o,unit:"회차",icon:"🥐",
+      b.set(db.collection(COL_C).doc("baking-basic"),{name:"베이킹 베이직 클래스",group:"베이킹",category:"베이킹 클래스",order:o,unit:"회차",icon:"🥐",
         summary:"",career:"",sessions:[],extras:[],tracks:[],photoCount:0,cover:null,coverPhotoId:null,updatedTs:now});
     }
-    ALWAYS_SEED.forEach((x,i)=>b.set(db.collection(COL_S).doc(),{...x,group:"",courseName:x.courseId==="baking-basic"?"제과제빵 베이직":"",always:true,start:"",end:"",status:"open",note:"",ord:i,ts:now+i,updatedTs:now}));
+    ALWAYS_SEED.forEach((x,i)=>b.set(db.collection(COL_S).doc(),{...x,group:"",courseName:x.courseId==="baking-basic"?"베이킹 베이직 클래스":"",always:true,start:"",end:"",status:"open",note:"",ord:i,ts:now+i,updatedTs:now}));
     b.set(m,{at:now});
     await b.commit();
   }catch(e){ console.warn("seed",e); }
