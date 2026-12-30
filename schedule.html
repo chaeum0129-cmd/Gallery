@@ -65,6 +65,10 @@ img{display:block}
 .row.edit{cursor:pointer}
 .row.edit:hover{background:#fdfaf5}
 .racts{display:flex;gap:6px;flex:none}
+.pnotes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
+.pnotes .pn{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:var(--navy)}
+.pnotes textarea{border:1px solid var(--line);border-radius:12px;padding:8px 12px;font:inherit;font-weight:500;font-size:14px;resize:vertical;background:#fff}
+@media (max-width:640px){.pnotes{grid-template-columns:1fr}}
 @media (max-width:640px){.racts{width:100%;justify-content:flex-end}}
 .row.past{opacity:.45}
 .date{flex:none;width:76px;text-align:center;border-right:1px solid var(--line);padding-right:14px}
@@ -148,6 +152,9 @@ img{display:block}
 .mp .lst td.cn{font-weight:800;font-size:12pt;color:#000;word-break:keep-all;border-right:.35mm solid #8f8778}
 .mp .lst td.dt{font-weight:800;color:#000}
 .mp .lst td.dt .til{display:block}
+.mp .pnote{margin-top:6mm;border:.35mm solid #8f8778;border-radius:3mm;padding:3.5mm 5mm;display:flex;gap:5mm;align-items:flex-start}
+.mp .pnote .pt{flex:none;font-weight:800;font-size:10.5pt;color:var(--gold);padding-top:.3mm}
+.mp .pnote .pb{white-space:pre-wrap;font-size:10.5pt;line-height:1.6;font-weight:600;color:#111}
 .mp .lst td.dt .ask{font-size:9pt;font-weight:600;color:#555}
 .mp .lst td.nt{font-size:9.5pt;color:var(--mute)}
 .mp .lst td.stt{white-space:nowrap;font-weight:800}
@@ -200,7 +207,8 @@ const STATUS = {open:"모집중",soon:"마감임박",closed:"마감"};
 
 /* ── 데이터 ── */
 db.collection(COL_C).onSnapshot(s=>{ st.courses=s.docs.filter(d=>d.id!=="_meta").map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order??999)-(b.order??999)); st.ready.c=true; render(); });
-db.collection(COL_S).onSnapshot(s=>{ st.rows=s.docs.filter(d=>!d.id.startsWith("_")).map(d=>({id:d.id,...d.data()})); st.ready.s=true; render(); },e=>{console.error(e);toast("일정을 불러오지 못했어요");});
+db.collection(COL_S).onSnapshot(s=>{ st.rows=s.docs.filter(d=>!d.id.startsWith("_")).map(d=>({id:d.id,...d.data()}));
+  const pn=s.docs.find(d=>d.id==="_print_note"); if(pn&&!st.pnoteDirty) st.pnote={바리스타:"",베이킹:"",...pn.data()}; st.ready.s=true; render(); },e=>{console.error(e);toast("일정을 불러오지 못했어요");});
 
 /* 상시 개강반 기본 일정 (한 번만 넣음 — 지워도 다시 생기지 않음) */
 const ALWAYS_SEED = [
@@ -289,7 +297,9 @@ function render(){
       <input id="pm-month" type="month" value="${st.pmonth||nextMonth()}" style="height:40px;border:1px solid var(--line);border-radius:999px;padding:0 14px;background:#fff" title="인쇄 시작 달 (이 달부터 2개월)"/>
       <button class="btn dark" data-act="mprint" data-v="바리스타">바리스타 인쇄</button>
       <button class="btn dark" data-act="mprint" data-v="베이킹">베이킹 인쇄</button>
-    </div>`:''}
+    </div>
+    <div class="pnotes">${["바리스타","베이킹"].map(g=>`<label class="pn"><span>${g} 인쇄 비고</span>
+      <textarea data-pnote="${g}" rows="2" placeholder="인쇄할 때 표 아래에 함께 나와요. 비워 두면 안 나와요.">${esc((st.pnote||{})[g]||"")}</textarea></label>`).join("")}</div>`:''}
 
     ${st.grp!=="원데이" ? (groups.filter(x=>show(x.g)).map(x=>`
       <div class="grp-title"><span class="e">${x.e}</span><b>${x.g}</b></div>
@@ -415,6 +425,7 @@ function autoWhen(){
 }
 document.addEventListener("change",e=>{
   if(e.target.id==="pm-month"){ st.pmonth=e.target.value; return; }
+  if(e.target.dataset&&e.target.dataset.pnote){ st.pnote={...(st.pnote||{}),[e.target.dataset.pnote]:e.target.value}; st.pnoteDirty=true; return; }
   if(e.target.id==="pm-span"){ st.pspan=+e.target.value; return; }
   if(!st.draft) return;
   if(e.target.id==="f-course" && e.target.value.startsWith("__free:")){
@@ -526,6 +537,7 @@ async function printMonth(only){
       <div class="k"><div class="gname">퍼스트아카데미 동탄점</div><div class="m">${period} ${only} 개강 일정</div></div>
     </div>
     ${section(only)}
+    ${((st.pnote||{})[only]||"").trim()?`<div class="pnote"><div class="pt">안내</div><div class="pb">${esc(st.pnote[only].trim())}</div></div>`:''}
     <div class="grow"></div>
     <div class="f"><span class="e">FIRST BARISTA &amp; BAKING ACADEMY</span>
       <span class="k">상담 031-8077-2432 · 경기 화성시 동탄오산로 86-7 프리미엄빌2 3층<br>동탄역 2번 출구 도보 5분 · 화성오산교육지원청 제3893호</span></div>
@@ -540,6 +552,14 @@ async function printMonth(only){
   window.print();
 }
 window.addEventListener("afterprint",()=>{ const p=document.getElementById("print"); if(p) p.innerHTML=""; });
+
+document.addEventListener("input",e=>{ const g=e.target.dataset&&e.target.dataset.pnote; if(g){ st.pnote={...(st.pnote||{}),[g]:e.target.value}; st.pnoteDirty=true; } });
+/* 인쇄 비고: 칸에서 나갈 때 저장 (직원들 PC에서 같이 보이게) */
+document.addEventListener("change",async e=>{
+  const g=e.target.dataset&&e.target.dataset.pnote; if(!g) return;
+  try{ await db.collection(COL_S).doc("_print_note").set({[g]:e.target.value},{merge:true}); st.pnoteDirty=false; toast(`${g} 인쇄 비고를 저장했어요`); }
+  catch(err){ console.error(err); toast("비고 저장 실패: "+(err.code||err.message)); }
+});
 
 /* ── 이벤트 ── */
 document.addEventListener("click",async e=>{
