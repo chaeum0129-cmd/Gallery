@@ -148,6 +148,7 @@ img{display:block}
 .mp .lst td.cn{font-weight:800;font-size:12pt;color:#000;word-break:keep-all;border-right:.35mm solid #8f8778}
 .mp .lst td.dt{font-weight:800;color:#000}
 .mp .lst td.dt .til{display:block}
+.mp .lst td.dt .ask{font-size:9pt;font-weight:600;color:#555}
 .mp .lst td.nt{font-size:9.5pt;color:var(--mute)}
 .mp .lst td.stt{white-space:nowrap;font-weight:800}
 .mp .lst .s-open{color:#2e7d32}.mp .lst .s-soon{color:#c0631a}.mp .lst .s-closed{color:#888}
@@ -329,7 +330,7 @@ function courseHTML(x){
       if(r.always) return `<div class="row ${EDIT?'edit':''}" ${EDIT?`data-act="edit" data-id="${r.id}"`:''}>
         <div class="date"><div class="m">매주</div><div class="d" style="font-family:Pretendard,'Noto Sans KR',sans-serif;font-size:18px;font-weight:800;letter-spacing:-.5px;margin:2px 0">상시</div><div class="w">개강</div></div>
         <div class="info">
-          <div class="t">${r.track?`<span class="trk">${esc(r.track)}</span>`:''}상시 개강 <span style="font-weight:600;color:var(--mute);font-size:14px">원하는 주에 시작</span></div>
+          <div class="t">${r.track?`<span class="trk">${esc(r.track)}</span>`:''}상시 개강 <span style="font-weight:600;color:var(--mute);font-size:14px">개강일 별도 학원 문의</span></div>
           ${r.when?`<div class="s">${esc(r.when)}</div>`:''}
           ${r.note?`<div class="n">${esc(r.note)}</div>`:''}
         </div>
@@ -514,7 +515,7 @@ async function printMonth(only){
     const body = groups.map(rs=>rs.map((r,i)=>
       `<tr class="${i===0?'first':''}">${i===0?`<td class="cn" rowspan="${rs.length}">${esc(rowName(r))}</td>`:''}
         <td>${esc(r.track||"—")}</td><td>${esc(r.when||"")}</td>
-        <td class="dt">${r.always?'상시 개강':fd(r.start)}${!r.always&&r.end&&r.end!==r.start?`<span class="til">~ ${fd(r.end)}</span>`:''}</td></tr>`).join("")).join("");
+        <td class="dt">${r.always?'상시 개강<span class="til ask">개강일 별도 학원 문의</span>':fd(r.start)}${!r.always&&r.end&&r.end!==r.start?`<span class="til">~ ${fd(r.end)}</span>`:''}</td></tr>`).join("")).join("");
     return `<div class="sec"><div class="lt"><span class="e">${g==="베이킹"?"BAKING":"BARISTA"}</span>${g}</div>
       ${rows.length?`<table class="lst"><thead><tr><th style="width:27%">과정</th><th style="width:15%">반</th><th>요일 · 시간</th><th style="width:29%">수업 일정</th></tr></thead><tbody>${body}</tbody></table>`
         :`<div class="none">${M}월 ${g} 개강 일정이 아직 없어요.</div>`}</div>`;
