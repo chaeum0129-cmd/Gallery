@@ -787,11 +787,11 @@ async function renameBasic(){
   const b=db.batch(), c=st.list.find(x=>x.id==="baking-basic");
   if(c){
     const upd={updatedTs:Date.now()};
-    if(!c.name||c.name==="제과제빵 베이직") upd.name="베이킹 베이직 클래스";
+    if(!c.name||/제과\s*제빵\s*베이직/.test(c.name)) upd.name="베이킹 베이직 클래스";
     if(!c.summary||c.summary.startsWith("기능사 도전 전")) upd.summary=BASIC.summary;
     b.update(db.collection(COL_C).doc(c.id),upd);
   }
-  b.update(db.collection(COL_C).doc("_meta"),{v16:true});
+  b.update(db.collection(COL_C).doc("_meta"),{v16:true,v17:true});
   await b.commit();
 }
 
@@ -877,7 +877,7 @@ async function applyContent(){
 let syncing=false;
 async function syncData(meta){
   if(syncing) return; syncing=true;
-  const steps=[["v2",addMaster],["v3",applyMenu],["v4",removeOld],["v5",diplomaFix],["v6",removeKbca],["v7",applyContent],["v8",addCakeMaster],["v9",applySchedule],["v10",applyExam],["v11",applyCert],["v12",applySca],["v13",applyRice],["v14",applySavory],["v15",applyBasic],["v16",renameBasic]];
+  const steps=[["v2",addMaster],["v3",applyMenu],["v4",removeOld],["v5",diplomaFix],["v6",removeKbca],["v7",applyContent],["v8",addCakeMaster],["v9",applySchedule],["v10",applyExam],["v11",applyCert],["v12",applySca],["v13",applyRice],["v14",applySavory],["v15",applyBasic],["v16",renameBasic],["v17",renameBasic]];
   const fails=[];
   for(const [k,fn] of steps){
     if(meta[k]) continue;
