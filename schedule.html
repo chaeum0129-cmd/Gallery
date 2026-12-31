@@ -141,6 +141,12 @@ img{display:block}
 .mp .h .k{text-align:right}
 .mp .h .k .m{font-size:22pt;font-weight:800;letter-spacing:-.02em}
 .mp .h .k .gname{font-size:11pt;font-weight:700;color:var(--gold)}
+.mp .h .r{display:flex;align-items:flex-end;gap:5mm}
+.mp .h.hasqr .e{font-size:20pt;white-space:nowrap}
+.mp .h.hasqr .k .m{font-size:17pt;word-break:keep-all}
+.mp .h .qr{flex:none;width:23mm;text-align:center}
+.mp .h .qr img{display:block;width:23mm;height:23mm}
+.mp .h .qr span{display:block;font-size:8pt;font-weight:700;line-height:1.2;white-space:nowrap}
 .mp .sec{margin-top:7mm}
 .mp .lt{font-size:15pt;font-weight:800;display:flex;align-items:baseline;gap:3mm}
 .mp .lt .e{font-family:var(--serif);color:var(--gold);letter-spacing:.2em;font-size:11pt;font-weight:400}
@@ -195,7 +201,14 @@ const posterSrc={};   // 월 → 이미지 (조각을 합친 것)
 const EDIT = new URLSearchParams(location.search).has("edit");
 const POSTER_TOOL = "https://chaeum0129-cmd.github.io/onedayclass/";
 
-const st = { courses:[], rows:[], posters:[], ready:{c:false,s:false,o:false}, grp:"전체", month:"all", showPast:false, draft:null };
+/* 인쇄용 QR — 찍으면 이 페이지가 해당 과정만 보이게 열림 (#baking / #barista) */
+const PRINT_QR = {
+  베이킹:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAXIAAAFyAQAAAADAX2ykAAAB/0lEQVR42u1bwY3DMAwTzgN4JK/ukTKAAV8jWZJzuE9fLQ3mEbSNXiVoUpQi862rC+tZz/pvqr9kXU0/VX0w7KfZX1/9eXnV/8h7F+s/W3/jWwzrha/+duPbpkJbpn6yOuILia/DqKgO46oRVp8q8I34ouN7OZ17HetobsT3LP5KTekdQv6epL/zZq0x+ca8znhA/QXGN/1zmf/e6J+R8c0rTup4kCRe/RT/T0z9rUt6s+FV/U1h1oOb+CLyd4fWbnlmi8JdVztMfDH11wA1BCUMc+QbRmfyF9g/X47gTefUW88sh9A/Q/urNNFKYj2Qr8w8yF9o/d1IPP1U9vxKdmEmvujzheZJh1mr7H/pr5DzDVVYa4PcNbf42ib9M7T+7qmziOyu2ZSY/MWfL/hUP6JnNcw++Ke/QtbfLnv/+4e125Cf+KLqr2/ltO0W0dVV6J+h88lU2NXrLlflccfg/Beav4bl5dYquqLVBM/VKRFfUP/cgqERdyxAU3rpr4DnR87VzK9Sdb07pv6esJ+TScc2KSzk7wn7G75V1x9JRwbTxBd7/0r2qVGX0F+nOPHFf3+hxhJlbOVki0x84fef3TA/qphfHfH+QnksbMTqc6/MNw7B145meaiujwvJ3wP6o/nIn/fFLPL3AP+ccaXkfqwd3OQvev/L999Zz3qo+l8pLnhLPhq9WQAAAABJRU5ErkJggg==",
+  바리스타:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAXIAAAFyAQAAAADAX2ykAAAB/UlEQVR42u1bSW4EIQy00g/gSXydJ/EAJCeAN2ZymVNiVH1AM41PXSpcLhvij55GiEc84v9TfCd5an/mm2dujP2KW2HW/bn7RZ89iP/b+Invs7H+wXcCavhWXtA+vH7tOOCbEl+FcdCCdoG8Cbt2J/DCbnzPxPj296O5At+7+Ntso5VB4O9N+VfTrKTewq8bwDcjvlE//7pAP2fG1x9jMq2j+SCx1FP4njnzb5mqqshZLJXSehcSM/ibk7/DFlYRbWf2wnyhX8HfxPk3cJVVMJu/seU0+JuXv8G1Umjd05J0DP2cl79Vi2ChaZDTEgL+JtbPwZpkR7q40mKWBd8zJ3/1aA5/yfzJXR1DX2X2N9zEGmo9m11ZGfo5tz8pbV7Jv1E1l0NzAd+c/lUjb+2ba9VdaUFfJddXXbwMpXNkbWjyA9+U9a/azOOQW2zWlR7hwDctf5/3UzkYlwP93/T931Dmcnd95T0H4Ju6P6gkPjoNzVMv9FVm/zmOTgqqXjgV9Adz93+rWhs7Ca/RKzmpbXQD+Kaf3/CCiGzSTtrBmN+4Yv5KpybN0AiDs8D3gvsLZmeFqRw29wP4pp5/9vkcn5okgn910f2F5qPtNvrcCvyNa/AtR31k7Qbw94L7C4OORTS1JmHw94L7C9ZpIJ+PrR3594b6F/ffEY/4VPHfpBKfpazPXjUAAAAASUVORK5CYII="
+};
+function qrPref(){ try{ return localStorage.getItem("schedule_qr")!=="0"; }catch(_){ return true; } }
+
+const st = { courses:[], rows:[], posters:[], ready:{c:false,s:false,o:false}, grp:{"#oneday":"원데이","#baking":"베이킹","#barista":"바리스타"}[location.hash]||"전체", qr:qrPref(), month:"all", showPast:false, draft:null };
 const $app=document.getElementById("app"), $layer=document.getElementById("layer");
 const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toast = m => { const t=document.createElement("div"); t.className="toast"; t.textContent=m; document.body.appendChild(t); setTimeout(()=>t.remove(),2200); };
@@ -295,6 +308,7 @@ function render(){
       <button class="btn" data-act="past">${st.showPast?'지난 일정 숨기기':'지난 일정도 보기'}</button>
       <span style="flex:1"></span>
       <input id="pm-month" type="month" value="${st.pmonth||nextMonth()}" style="height:40px;border:1px solid var(--line);border-radius:999px;padding:0 14px;background:#fff" title="인쇄 시작 달 (이 달부터 2개월)"/>
+      <label style="display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer"><input type="checkbox" id="pm-qr" ${st.qr?'checked':''}/>일정 QR 넣기</label>
       <button class="btn dark" data-act="mprint" data-v="바리스타">바리스타 인쇄</button>
       <button class="btn dark" data-act="mprint" data-v="베이킹">베이킹 인쇄</button>
     </div>
@@ -532,9 +546,10 @@ async function printMonth(only){
         :`<div class="none">${M}월 ${g} 개강 일정이 아직 없어요.</div>`}</div>`;
   };
   document.getElementById("print").innerHTML=`<div class="mp"><div class="mpi" id="mpi">
-    <div class="h">
+    <div class="h${st.qr&&PRINT_QR[only]?" hasqr":""}">
       <div class="e">FIRST<br><span class="g">CLASS SCHEDULE</span></div>
-      <div class="k"><div class="gname">퍼스트아카데미 동탄점</div><div class="m">${period} ${only} 개강 일정</div></div>
+      <div class="r"><div class="k"><div class="gname">퍼스트아카데미 동탄점</div><div class="m">${period} ${only} 개강 일정</div></div>
+        ${st.qr&&PRINT_QR[only]?`<div class="qr"><img src="${PRINT_QR[only]}" alt="${only} 일정 QR"/><span>${only} 일정 보기</span></div>`:''}</div>
     </div>
     ${section(only)}
     ${((st.pnote||{})[only]||"").trim()?`<div class="pnote"><div class="pt">안내</div><div class="pb">${esc(st.pnote[only].trim())}</div></div>`:''}
@@ -544,6 +559,7 @@ async function printMonth(only){
   </div></div>`;
   const box=document.getElementById("print"); box.classList.add("measure");
   if(document.fonts&&document.fonts.ready) await document.fonts.ready;
+  await Promise.all([...box.querySelectorAll("img")].map(i=>i.decode().catch(()=>{})));   // QR이 뜬 뒤에 인쇄
   const mpi=document.getElementById("mpi"), mm=mpi.parentElement.offsetWidth/190, H=277*mm;
   Object.assign(mpi.style,{width:"190mm",minHeight:"0",height:"auto",transform:"none"});
   const h=mpi.offsetHeight, z=h>H?Math.floor(H/h*1000)/1000:1;
@@ -554,6 +570,7 @@ async function printMonth(only){
 window.addEventListener("afterprint",()=>{ const p=document.getElementById("print"); if(p) p.innerHTML=""; });
 
 document.addEventListener("input",e=>{ const g=e.target.dataset&&e.target.dataset.pnote; if(g){ st.pnote={...(st.pnote||{}),[g]:e.target.value}; st.pnoteDirty=true; } });
+document.addEventListener("change",e=>{ if(e.target.id!=="pm-qr") return; st.qr=e.target.checked; try{ localStorage.setItem("schedule_qr",st.qr?"1":"0"); }catch(_){} });
 /* 인쇄 비고: 칸에서 나갈 때 저장 (직원들 PC에서 같이 보이게) */
 document.addEventListener("change",async e=>{
   const g=e.target.dataset&&e.target.dataset.pnote; if(!g) return;
